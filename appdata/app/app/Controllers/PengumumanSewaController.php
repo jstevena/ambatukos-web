@@ -35,7 +35,8 @@ class PengumumanSewaController extends Controller
     {
         $this->view('pengumuman/pemilik', [
             'title' => 'Kenaikan Sewa', 'daftar' => $this->svc->daftar(), 'kamar' => (new KamarService())->semua(),
-            'minTanggal' => date('Y-m-d', strtotime('+' . PengumumanSewaService::MIN_HARI . ' days')),
+            'minTanggal' => date('Y-m-d', strtotime('+' . PengumumanSewaService::minHari() . ' days')),
+            'minHari' => PengumumanSewaService::minHari(),
         ]);
     }
 
@@ -48,6 +49,14 @@ class PengumumanSewaController extends Controller
         flash('success', $n === null
             ? 'Kenaikan sewa ditetapkan. Admin telah diberi tahu untuk mengumumkannya.'
             : 'Kenaikan sewa ditetapkan dan langsung diumumkan. ' . ($n > 0 ? "Notifikasi dikirim ke $n penyewa." : 'Kamar ini belum memiliki penyewa aktif sehingga tidak ada notifikasi terkirim.'));
+        $this->redirect('/pemilik/kenaikan-sewa');
+    }
+
+    /** Pemilik mengatur masa pemberitahuan minimal (0 = kenaikan boleh berlaku langsung). */
+    public function aturan(): void
+    {
+        PengaturanService::simpanKenaikan($_POST);
+        flash('success', 'Masa pemberitahuan kenaikan sewa disimpan.');
         $this->redirect('/pemilik/kenaikan-sewa');
     }
 

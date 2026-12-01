@@ -15,6 +15,7 @@ class PengaturanService
         'denda_tipe' => 'harian',
         'denda_nominal' => '10000',
         'denda_maks' => '200000',
+        'kenaikan_min_hari' => '30',
     ];
 
     private static ?array $cache = null;
@@ -90,6 +91,16 @@ class PengaturanService
             }
         });
         self::$cache = null;
+    }
+
+    /** Masa pemberitahuan minimal kenaikan sewa (hari). 0 = kenaikan boleh berlaku langsung. */
+    public static function simpanKenaikan(array $in): void
+    {
+        $v = trim((string)($in['kenaikan_min_hari'] ?? ''));
+        if ($v === '' || !ctype_digit($v) || (int)$v > 90) {
+            throw new AppException('Masa pemberitahuan harus berupa angka 0 sampai 90 hari.');
+        }
+        self::simpan(['kenaikan_min_hari' => (int)$v]);
     }
 
     /** Fasilitas umum: hanya pemilik (dibatasi di route). */

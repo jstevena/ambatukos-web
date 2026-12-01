@@ -1,4 +1,4 @@
-<div class="page-head"><div><h1>Pengumuman Sewa</h1><p class="muted" style="margin:0">Umumkan kenaikan sewa yang ditetapkan pemilik minimal 30 hari sebelum tanggal berlaku.</p></div></div>
+<div class="page-head"><div><h1>Pengumuman Sewa</h1><p class="muted" style="margin:0">Umumkan kenaikan sewa yang ditetapkan pemilik. Tanggal berlaku harus memenuhi masa pemberitahuan minimal yang diatur pemilik.</p></div></div>
 <div class="card">
   <?php if ($daftar === []): ?>
     <div class="empty">Belum ada penetapan kenaikan sewa dari pemilik.</div>

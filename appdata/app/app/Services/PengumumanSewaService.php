@@ -7,7 +7,11 @@ declare(strict_types=1);
  */
 class PengumumanSewaService
 {
-    public const MIN_HARI = 30;
+    /** Masa pemberitahuan minimal (hari) sebelum kenaikan berlaku; diatur pemilik, 0 = boleh langsung. */
+    public static function minHari(): int
+    {
+        return max(0, PengaturanService::int('kenaikan_min_hari'));
+    }
 
     private PengumumanSewaRepository $repo;
     private KamarRepository $kamar;
@@ -105,9 +109,12 @@ class PengumumanSewaService
 
     private function pastikanMinimal30Hari(string $berlaku, string $prefix = ''): void
     {
-        $min = date('Y-m-d', strtotime('+' . self::MIN_HARI . ' days'));
+        $hari = self::minHari();
+        $min = date('Y-m-d', strtotime("+$hari days"));
         if ($berlaku < $min) {
-            throw new AppException($prefix . 'Tanggal berlaku minimal ' . self::MIN_HARI . ' hari setelah pengumuman (paling cepat ' . tgl($min) . ').');
+            throw new AppException($prefix . ($hari > 0
+                ? "Tanggal berlaku minimal $hari hari setelah pengumuman (paling cepat " . tgl($min) . ').'
+                : 'Tanggal berlaku tidak boleh sebelum hari ini.'));
         }
     }
 }

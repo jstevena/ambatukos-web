@@ -19,12 +19,25 @@
     <div class="field">
       <label for="tanggal_berlaku">Tanggal berlaku</label>
       <input type="date" id="tanggal_berlaku" name="tanggal_berlaku" min="<?= e($minTanggal) ?>" value="<?= e(old('tanggal_berlaku')) ?>" required>
-      <div class="hint">Minimal 30 hari dari hari ini (paling cepat <?= e(tgl($minTanggal)) ?>).</div>
+      <div class="hint"><?= $minHari > 0 ? 'Minimal ' . (int)$minHari . ' hari dari hari ini' : 'Boleh berlaku mulai hari ini' ?> (paling cepat <?= e(tgl($minTanggal)) ?>).</div>
     </div>
     <div class="btn-row">
       <button class="btn" type="submit" name="aksi" value="umumkan" onclick="return confirm('Tetapkan dan umumkan sekarang? Penyewa aktif akan langsung diberi notifikasi.');">Tetapkan &amp; Umumkan</button>
       <button class="btn btn-outline" type="submit" name="aksi" value="tetapkan">Simpan saja (diumumkan admin)</button>
     </div>
+  </form>
+</div>
+
+<div class="card form-narrow">
+  <h2>Masa Pemberitahuan</h2>
+  <form method="post" action="/pemilik/kenaikan-sewa/aturan" autocomplete="off">
+    <?= csrf_field() ?>
+    <div class="field">
+      <label for="kenaikan_min_hari">Minimal hari sebelum kenaikan berlaku</label>
+      <input type="number" id="kenaikan_min_hari" name="kenaikan_min_hari" min="0" max="90" value="<?= (int)old('kenaikan_min_hari', $minHari) ?>" required>
+      <div class="hint">Bawaan 30 hari. Isi <strong>0</strong> agar kenaikan boleh langsung berlaku hari ini. Kenaikan hanya berlaku untuk tagihan yang jatuh tempo pada atau setelah tanggal berlaku; tagihan yang sudah terbit tidak berubah.</div>
+    </div>
+    <button class="btn btn-outline" type="submit">Simpan</button>
   </form>
 </div>
 
