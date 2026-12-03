@@ -40,18 +40,36 @@ class DemoService
         return self::aktif() && Auth::check() && in_array(Auth::role(), ['admin', 'pemilik'], true);
     }
 
-    /** Siapkan data untuk skenario, lalu jalankan penjadwal. @return string[] log penjadwal */
-    public function jalankan(string $kunci): array
+    /**
+     * Siapkan data untuk skenario pada penyewa pilihan ($idPenyewa = 0: penyewa demo bawaan), lalu jalankan penjadwal.
+     * Hanya transaksi yang menempel pada kamar DEMO yang diganti; data sewa asli penyewa tidak disentuh.
+     *
+     * @return array{log: string[], nama: string}
+     */
+    public function jalankan(string $kunci, int $idPenyewa = 0): array
     {
         if (!isset(self::SKENARIO[$kunci])) {
             throw new AppException('Skenario demo tidak dikenal.');
         }
-        Database::transaction(function () use ($kunci) {
-            $c = $this->pastikanDasar();
-            $this->hapusTransaksi((int)$c['id_penyewa'], (int)$c['id_kamar']);
+        $nama = '';
+        Database::transaction(function () use ($kunci, $idPenyewa, &$nama) {
+            $c = $this->pastikanDasar($idPenyewa);
+            $nama = $c['nama'];
+            $this->hapusTransaksiKamar((int)$c['id_kamar']);
             $this->bangun($kunci, $c);
         });
-        return (new Penjadwal())->jalankan();
+        return ['log' => (new Penjadwal())->jalankan(), 'nama' => $nama];
+    }
+
+    /** Penyewa aktif yang dapat dipilih (selain akun demo bawaan). */
+    public function daftarPenyewa(): array
+    {
+        return Database::all(
+            "SELECT id_pengguna, nama, username FROM pengguna
+              WHERE peran = 'penyewa' AND status_akun = 'aktif' AND username <> ? AND username NOT LIKE 'terhapus\\_%'
+              ORDER BY created_at DESC, nama LIMIT 200",
+            [self::USERNAME]
+        );
     }
 
     public function jalankanPenjadwal(): array
@@ -59,20 +77,21 @@ class DemoService
         return (new Penjadwal())->jalankan();
     }
 
-    /** Hapus seluruh data demo (transaksi, penyewa demo, dan kamar demo). */
+    /** Hapus seluruh data demo (transaksi pada kamar DEMO, kamar DEMO, dan akun demo bawaan). Akun penyewa lain tidak dihapus. */
     public function hapusSemua(): void
     {
         Database::transaction(function () {
             $u = (new PenggunaRepository())->byUsername(self::USERNAME);
             $k = (new KamarRepository())->byNomor(self::KAMAR);
-            $idU = $u ? (int)$u['id_pengguna'] : 0;
-            $idK = $k ? (int)$k['id_kamar'] : 0;
-            $this->hapusTransaksi($idU, $idK);
-            if ($idK > 0) {
-                Database::exec('DELETE FROM kamar_foto WHERE id_kamar = ?', [$idK]);
-                Database::exec('DELETE FROM kamar WHERE id_kamar = ?', [$idK]);
+            if ($k !== null) {
+                $this->hapusTransaksiKamar((int)$k['id_kamar']);
+                Database::exec('DELETE FROM kamar_foto WHERE id_kamar = ?', [(int)$k['id_kamar']]);
+                Database::exec('DELETE FROM kamar WHERE id_kamar = ?', [(int)$k['id_kamar']]);
             }
-            if ($idU > 0) {
+            if ($u !== null) {
+                $idU = (int)$u['id_pengguna'];
+                Database::exec('DELETE FROM keluhan WHERE id_penyewa = ?', [$idU]);
+                Database::exec('DELETE FROM notifikasi WHERE id_pengguna = ?', [$idU]);
                 Database::exec('DELETE FROM pengguna WHERE id_pengguna = ?', [$idU]);
             }
         });
@@ -80,40 +99,51 @@ class DemoService
 
     public function status(): array
     {
-        $u = (new PenggunaRepository())->byUsername(self::USERNAME);
         $k = (new KamarRepository())->byNomor(self::KAMAR);
-        if ($u === null || $k === null) {
+        if ($k === null) {
             return ['siap' => false];
         }
-        $idU = (int)$u['id_pengguna'];
-        $p = Database::one('SELECT * FROM pemesanan WHERE id_penyewa = ? ORDER BY id_pemesanan DESC LIMIT 1', [$idU]);
-        $tagihan = $p !== null ? (new TagihanRepository())->byPemesanan((int)$p['id_pemesanan']) : [];
-        $bayar = $p !== null ? Database::all(
-            'SELECT t.jenis, pb.status, pb.jumlah FROM pembayaran pb JOIN tagihan t ON t.id_tagihan = pb.id_tagihan
-              WHERE t.id_pemesanan = ? ORDER BY pb.id_pembayaran', [(int)$p['id_pemesanan']]
-        ) : [];
+        $p = Database::one('SELECT * FROM pemesanan WHERE id_kamar = ? ORDER BY id_pemesanan DESC LIMIT 1', [(int)$k['id_kamar']]);
+        if ($p === null) {
+            return ['siap' => false, 'kamar' => $k];
+        }
+        $u = (new PenggunaRepository())->byId((int)$p['id_penyewa']);
+        $idU = (int)$p['id_penyewa'];
         return [
-            'siap' => true, 'user' => $u, 'kamar' => $k, 'pemesanan' => $p, 'tagihan' => $tagihan, 'pembayaran' => $bayar,
+            'siap' => true, 'user' => $u, 'kamar' => $k, 'pemesanan' => $p,
+            'tagihan' => (new TagihanRepository())->byPemesanan((int)$p['id_pemesanan']),
+            'pembayaran' => Database::all(
+                'SELECT t.jenis, pb.status, pb.jumlah FROM pembayaran pb JOIN tagihan t ON t.id_tagihan = pb.id_tagihan
+                  WHERE t.id_pemesanan = ? ORDER BY pb.id_pembayaran', [(int)$p['id_pemesanan']]
+            ),
             'notif' => (new NotifikasiRepository())->terbaru($idU, 8),
             'menunggak' => (new TagihanService())->menunggak($idU),
             'batasPutus' => PengaturanService::int('batas_putus_hari'),
+            'akunDemo' => $u !== null && $u['username'] === self::USERNAME,
         ];
     }
 
     // ------------------------------------------------------------------
 
-    private function pastikanDasar(): array
+    private function pastikanDasar(int $idPenyewa): array
     {
         $penggunaRepo = new PenggunaRepository();
         $kamarRepo = new KamarRepository();
-        $u = $penggunaRepo->byUsername(self::USERNAME);
-        if ($u === null) {
-            $id = $penggunaRepo->create([
-                'nama' => 'Demo Penyewa', 'username' => self::USERNAME, 'password_hash' => password_hash(self::PASSWORD, PASSWORD_DEFAULT),
-                'no_hp' => '+6281200009999', 'nik' => '3200000000009999', 'peran' => 'penyewa', 'status_akun' => 'aktif',
-                'created_at' => date('Y-m-d H:i:s'),
-            ]);
-            $u = $penggunaRepo->byId($id);
+        if ($idPenyewa > 0) {
+            $u = $penggunaRepo->byId($idPenyewa);
+            if ($u === null || $u['peran'] !== 'penyewa' || $u['status_akun'] !== 'aktif' || str_starts_with((string)$u['username'], 'terhapus_')) {
+                throw new AppException('Penyewa yang dipilih tidak valid atau tidak aktif.');
+            }
+        } else {
+            $u = $penggunaRepo->byUsername(self::USERNAME);
+            if ($u === null) {
+                $id = $penggunaRepo->create([
+                    'nama' => 'Demo Penyewa', 'username' => self::USERNAME, 'password_hash' => password_hash(self::PASSWORD, PASSWORD_DEFAULT),
+                    'no_hp' => '+6281200009999', 'nik' => '3200000000009999', 'peran' => 'penyewa', 'status_akun' => 'aktif',
+                    'created_at' => date('Y-m-d H:i:s'),
+                ]);
+                $u = $penggunaRepo->byId($id);
+            }
         }
         $k = $kamarRepo->byNomor(self::KAMAR);
         if ($k === null) {
@@ -127,25 +157,24 @@ class DemoService
             ]);
             $k = $kamarRepo->find($id);
         }
-        return ['id_penyewa' => (int)$u['id_pengguna'], 'id_kamar' => (int)$k['id_kamar']];
+        return ['id_penyewa' => (int)$u['id_pengguna'], 'id_kamar' => (int)$k['id_kamar'], 'nama' => (string)$u['nama']];
     }
 
-    private function hapusTransaksi(int $idPenyewa, int $idKamar): void
+    /** Hapus semua transaksi yang menempel pada kamar DEMO (bukan transaksi lain milik penyewa). */
+    private function hapusTransaksiKamar(int $idKamar): void
     {
-        if ($idPenyewa > 0) {
-            $in = '(SELECT t.id_tagihan FROM tagihan t JOIN pemesanan p ON p.id_pemesanan = t.id_pemesanan WHERE p.id_penyewa = ?)';
-            Database::exec("DELETE FROM janji_bayar WHERE id_tagihan IN $in", [$idPenyewa]);
-            Database::exec("DELETE FROM tagihan_denda WHERE id_tagihan IN $in", [$idPenyewa]);
-            Database::exec("DELETE FROM pembayaran WHERE id_tagihan IN $in", [$idPenyewa]);
-            Database::exec('DELETE FROM tagihan WHERE id_pemesanan IN (SELECT id_pemesanan FROM pemesanan WHERE id_penyewa = ?)', [$idPenyewa]);
-            Database::exec('DELETE FROM keluhan WHERE id_penyewa = ?', [$idPenyewa]);
-            Database::exec('DELETE FROM pemesanan WHERE id_penyewa = ?', [$idPenyewa]);
-            Database::exec('DELETE FROM notifikasi WHERE id_pengguna = ?', [$idPenyewa]);
+        if ($idKamar <= 0) {
+            return;
         }
-        if ($idKamar > 0) {
-            Database::exec('DELETE FROM pengumuman_sewa WHERE id_kamar = ?', [$idKamar]);
-            (new KamarRepository())->setStatus($idKamar, 'Tersedia');
-        }
+        $in = '(SELECT t.id_tagihan FROM tagihan t JOIN pemesanan p ON p.id_pemesanan = t.id_pemesanan WHERE p.id_kamar = ?)';
+        Database::exec("DELETE FROM janji_bayar WHERE id_tagihan IN $in", [$idKamar]);
+        Database::exec("DELETE FROM tagihan_denda WHERE id_tagihan IN $in", [$idKamar]);
+        Database::exec("DELETE FROM pembayaran WHERE id_tagihan IN $in", [$idKamar]);
+        Database::exec('DELETE FROM tagihan WHERE id_pemesanan IN (SELECT id_pemesanan FROM pemesanan WHERE id_kamar = ?)', [$idKamar]);
+        Database::exec('DELETE FROM keluhan WHERE id_kamar = ?', [$idKamar]);
+        Database::exec('DELETE FROM pemesanan WHERE id_kamar = ?', [$idKamar]);
+        Database::exec('DELETE FROM pengumuman_sewa WHERE id_kamar = ?', [$idKamar]);
+        (new KamarRepository())->setStatus($idKamar, 'Tersedia');
     }
 
     /** Tanggal = hari ini dikurangi $telat hari (negatif = masa depan). */

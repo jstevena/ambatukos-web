@@ -17,14 +17,19 @@ class DemoController extends Controller
 
     public function index(): void
     {
-        $this->view('demo/index', ['title' => 'Demo Mode', 'status' => $this->svc->status(), 'skenario' => DemoService::SKENARIO]);
+        $this->view('demo/index', [
+            'title' => 'Demo Mode', 'status' => $this->svc->status(), 'skenario' => DemoService::SKENARIO,
+            'penyewa' => $this->svc->daftarPenyewa(), 'dipilih' => (int)($_SESSION['demo_penyewa'] ?? 0),
+        ]);
     }
 
     public function skenario(): void
     {
         $kunci = $this->input('skenario');
-        $log = $this->svc->jalankan($kunci);
-        flash('success', 'Skenario "' . DemoService::SKENARIO[$kunci][1] . '" disiapkan dan penjadwal dijalankan. ' . implode(' | ', $log));
+        $idPenyewa = (int)($_POST['id_penyewa'] ?? 0);
+        $hasil = $this->svc->jalankan($kunci, $idPenyewa);
+        $_SESSION['demo_penyewa'] = $idPenyewa; // ingat pilihan untuk skenario berikutnya
+        flash('success', 'Skenario "' . DemoService::SKENARIO[$kunci][1] . '" disiapkan untuk ' . $hasil['nama'] . '. Penjadwal dijalankan: ' . implode(' | ', $hasil['log']));
         $this->redirect('/demo');
     }
 
