@@ -109,6 +109,7 @@ $inisial = $user ? mb_strtoupper(mb_substr($user['nama'], 0, 1)) : '';
   <?php endforeach; ?>
   <?= $content ?>
 </main>
+<?php include BASE_PATH . '/app/views/_demo_fab.php'; ?>
 <script src="/assets/js/app.js?v=4"></script>
 </body>
 </html>
