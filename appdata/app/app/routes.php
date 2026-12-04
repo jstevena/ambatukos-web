@@ -113,6 +113,8 @@ $r->post('/pengguna/{id}/blacklist', [PenggunaController::class, 'blacklist'], $
 $r->get('/demo', [DemoController::class, 'index'], $AO);
 $r->post('/demo/skenario', [DemoController::class, 'skenario'], $AO);
 $r->post('/demo/penjadwal', [DemoController::class, 'penjadwal'], $AO);
+$r->post('/demo/akun', [DemoController::class, 'akun'], $AO);
+$r->post('/demo/reset', [DemoController::class, 'reset'], $AO);
 $r->post('/demo/hapus', [DemoController::class, 'hapus'], $AO);
 
 return $r;
