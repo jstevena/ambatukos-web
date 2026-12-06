@@ -12,6 +12,8 @@ CREATE TABLE pengguna (
   google_id     VARCHAR(40)  NULL,
   password_hash   VARCHAR(255) NOT NULL,
   password_diatur TINYINT(1) NOT NULL DEFAULT 1,
+  email_terverifikasi TINYINT(1) NOT NULL DEFAULT 0,
+  email_token   VARCHAR(64) NULL,
   no_hp         VARCHAR(20)  NULL,
   nik           VARCHAR(16)  NULL,
   peran         ENUM('penyewa','admin','pemilik') NOT NULL DEFAULT 'penyewa',
@@ -21,7 +23,8 @@ CREATE TABLE pengguna (
   created_at    DATETIME NOT NULL,
   UNIQUE KEY uq_pengguna_username (username),
   UNIQUE KEY uq_pengguna_email (email),
-  UNIQUE KEY uq_pengguna_google (google_id)
+  UNIQUE KEY uq_pengguna_google (google_id),
+  UNIQUE KEY uq_pengguna_email_token (email_token)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabel 5.6 kamar
@@ -175,4 +178,22 @@ CREATE TABLE janji_bayar (
   KEY idx_janji_status (status),
   CONSTRAINT fk_janji_tagihan FOREIGN KEY (id_tagihan) REFERENCES tagihan (id_tagihan)  ON DELETE RESTRICT,
   CONSTRAINT fk_janji_admin   FOREIGN KEY (id_admin)   REFERENCES pengguna (id_pengguna) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Antrean email notifikasi (dikirim oleh penjadwal)
+CREATE TABLE email_antrian (
+  id_email    INT AUTO_INCREMENT PRIMARY KEY,
+  id_pengguna INT NULL,
+  ke          VARCHAR(100) NOT NULL,
+  subjek      VARCHAR(200) NOT NULL,
+  isi_teks    TEXT NOT NULL,
+  isi_html    MEDIUMTEXT NULL,
+  status      ENUM('Menunggu','Mengirim','Terkirim','Gagal') NOT NULL DEFAULT 'Menunggu',
+  percobaan   TINYINT NOT NULL DEFAULT 0,
+  galat       VARCHAR(255) NULL,
+  dibuat      DATETIME NOT NULL,
+  diproses    DATETIME NULL,
+  dikirim     DATETIME NULL,
+  KEY idx_email_status (status, id_email),
+  KEY idx_email_pengguna (id_pengguna)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

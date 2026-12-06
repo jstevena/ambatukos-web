@@ -47,6 +47,31 @@
       </form>
     </div>
 
+    <?php if ($user['peran'] === 'penyewa'): $em = $emailInfo ?? ['email' => null, 'terverifikasi' => false, 'smtp' => false]; ?>
+    <div class="card">
+      <h2>Email Notifikasi <small class="muted">(opsional)</small></h2>
+      <p class="muted small">Dipakai hanya untuk notifikasi pembayaran, pengingat jatuh tempo, dan persetujuan pembayaran. Tidak dipakai untuk promosi.</p>
+      <?php if (!empty($em['email'])): ?>
+        <p style="margin:0 0 12px"><strong><?= e($em['email']) ?></strong> <?= $em['terverifikasi'] ? badge('Terkonfirmasi', 'ok') : badge('Belum dikonfirmasi', 'warn') ?></p>
+        <?php if (!$em['terverifikasi']): ?><p class="muted small">Buka email konfirmasi yang kami kirim, lalu klik tautannya. Notifikasi baru dikirim setelah dikonfirmasi.</p><?php endif; ?>
+      <?php endif; ?>
+      <form method="post" action="/akun/email" autocomplete="off">
+        <?= csrf_field() ?>
+        <div class="field">
+          <label for="email">Alamat email</label>
+          <input type="email" id="email" name="email" maxlength="100" value="<?= e(old('email', $em['email'] ?? '')) ?>" placeholder="nama@contoh.com" autocomplete="email">
+          <div class="hint">Kosongkan lalu simpan untuk menghapus email.</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="submit">Simpan Email</button>
+        </div>
+      </form>
+      <?php if (!empty($em['email']) && !$em['terverifikasi']): ?>
+        <form method="post" action="/akun/email/kirim-ulang" style="margin-top:10px"><?= csrf_field() ?><button class="btn btn-outline btn-sm" type="submit">Kirim ulang konfirmasi</button></form>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
     <?php if ($bisaUsername): ?>
     <div class="card">
       <h2>Ubah Username</h2>

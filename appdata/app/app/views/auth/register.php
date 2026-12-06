@@ -38,6 +38,11 @@
       <input type="text" id="nik" name="nik" inputmode="numeric" maxlength="16" value="<?= e(old('nik')) ?>" required>
       <div class="hint" id="hNik">16 digit angka sesuai KTP.</div>
     </div>
+    <div class="field">
+      <label for="email">Email <small class="muted">(opsional)</small></label>
+      <input type="email" id="email" name="email" maxlength="100" value="<?= e(old('email')) ?>" placeholder="nama@contoh.com" autocomplete="email">
+      <div class="hint">Hanya untuk notifikasi pembayaran, jatuh tempo, dan persetujuan pembayaran. Boleh dikosongkan dan diisi nanti di Akun Saya.</div>
+    </div>
     <div class="cols-2">
       <div class="field">
         <label for="password">Password</label>

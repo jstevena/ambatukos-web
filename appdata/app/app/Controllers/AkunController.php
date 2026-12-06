@@ -10,8 +10,37 @@ class AkunController extends Controller
             'title' => 'Akun Saya', 'user' => Auth::user(),
             'googleAktif' => GoogleAuthService::aktif(), 'google' => $authService->infoGoogle(Auth::id()),
             'noHp' => $authService->noHp(Auth::id()),
+            'emailInfo' => (new EmailService())->info(Auth::id()),
             'passwordDiatur' => $authService->sudahAturPassword(Auth::id()),
         ]);
+    }
+
+    /** Email notifikasi (opsional, khusus penyewa): kosongkan untuk menghapus. */
+    public function ubahEmail(): void
+    {
+        $svc = new EmailService();
+        $email = EmailService::normalisasi((string)($_POST['email'] ?? ''));
+        if ($email === null) {
+            $svc->hapus(Auth::id());
+            flash('success', 'Email dihapus. Notifikasi lewat email dihentikan.');
+            $this->redirect('/akun');
+        }
+        $svc->pasang(Auth::id(), $email, 'profil');
+        flash('success', EmailService::aktif()
+            ? 'Email disimpan. Kami mengirim email terima kasih dan konfirmasi ke ' . $email . '. Klik tautan konfirmasi agar notifikasi dikirim.'
+            : 'Email disimpan.');
+        $this->redirect('/akun');
+    }
+
+    public function kirimUlangEmail(): void
+    {
+        $info = (new EmailService())->info(Auth::id());
+        if (empty($info['email'])) {
+            throw new AppException('Belum ada email yang tersimpan.');
+        }
+        (new EmailService())->pasang(Auth::id(), (string)$info['email'], 'profil');
+        flash('success', 'Email konfirmasi dikirim ulang ke ' . $info['email'] . '.');
+        $this->redirect('/akun');
     }
 
     public function ubahNoHp(): void

@@ -19,6 +19,7 @@ class AuthService
         $hpMentah = trim((string)($in['no_hp'] ?? ''));
         $noHp = normalisasi_hp($hpMentah);
         $nik = trim((string)($in['nik'] ?? ''));
+        $email = EmailService::normalisasi((string)($in['email'] ?? '')); // opsional
 
         if ($nama === '' || $username === '' || $password === '' || $hpMentah === '' || $nik === '') {
             throw new AppException('Semua kolom wajib diisi.');
@@ -42,8 +43,11 @@ class AuthService
         if ($this->repo->byUsername($username) !== null) {
             throw new AppException('Username sudah dipakai.');
         }
+        if ($email !== null) {
+            (new EmailService())->pastikanBelumDipakai($email);
+        }
         try {
-            return $this->repo->create([
+            $id = $this->repo->create([
                 'nama' => $nama, 'username' => $username,
                 'password_hash' => password_hash($password, PASSWORD_DEFAULT),
                 'no_hp' => $noHp, 'nik' => $nik,
@@ -55,6 +59,14 @@ class AuthService
             }
             throw $e;
         }
+        if ($email !== null) {
+            try {
+                (new EmailService())->pasang($id, $email, 'daftar'); // email terima kasih + konfirmasi
+            } catch (Throwable $e) {
+                error_log('[Email] pendaftaran: ' . $e->getMessage()); // pendaftaran tetap berhasil
+            }
+        }
+        return $id;
     }
 
     /** Aturan password: 8-72 karakter, ada huruf besar, huruf kecil, dan angka. */
@@ -148,7 +160,7 @@ class AuthService
         if ($emailLain !== null && (int)$emailLain['id_pengguna'] !== $idPengguna) {
             throw new AppException('Email Google ini sudah dipakai akun lain.');
         }
-        $this->repo->update($idPengguna, ['google_id' => $sub, 'email' => $email]);
+        $this->repo->update($idPengguna, ['google_id' => $sub, 'email' => $email, 'email_terverifikasi' => 1, 'email_token' => null]);
     }
 
     /** Pendaftaran penyewa baru lewat Google; NIK dan nomor HP tetap wajib diisi. */
@@ -176,7 +188,7 @@ class AuthService
         try {
             $id = $this->repo->create([
                 'nama' => $nama, 'username' => $this->usernameDariEmail($pending['email']),
-                'email' => $pending['email'], 'google_id' => $pending['sub'],
+                'email' => $pending['email'], 'email_terverifikasi' => 1, 'google_id' => $pending['sub'],
                 'password_hash' => password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
                 'password_diatur' => 0,
                 'no_hp' => $noHp, 'nik' => $nik,
@@ -187,6 +199,11 @@ class AuthService
                 throw new AppException('Akun sudah terdaftar atau username bentrok. Silakan coba lagi.');
             }
             throw $e;
+        }
+        try {
+            (new EmailService())->sambutanGoogle($nama, (string)$pending['email']);
+        } catch (Throwable $e) {
+            error_log('[Email] sambutan Google: ' . $e->getMessage());
         }
         return $this->repo->byId($id);
     }

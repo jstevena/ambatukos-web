@@ -87,6 +87,9 @@ $r->post('/akun/atur-password', [AkunController::class, 'aturPassword'], $ALL);
 $r->post('/akun/username', [AkunController::class, 'ubahUsername'], $AO);
 $r->post('/akun/nama', [AkunController::class, 'ubahNama'], $ALL);
 $r->post('/akun/hp', [AkunController::class, 'ubahNoHp'], $ALL);
+$r->post('/akun/email', [AkunController::class, 'ubahEmail'], $P);
+$r->post('/akun/email/kirim-ulang', [AkunController::class, 'kirimUlangEmail'], $P);
+$r->get('/email/verifikasi/{token}', [EmailController::class, 'verifikasi']);
 
 // Notifikasi
 $r->get('/notifikasi', [NotifikasiController::class, 'index'], $ALL);
@@ -108,13 +111,5 @@ $r->post('/admin/janji/{id}/tolak', [JanjiBayarController::class, 'tolak'], $A);
 // Putus sewa sepihak (admin) & blacklist
 $r->post('/admin/pemesanan/{id}/putus', [PemesananController::class, 'putus'], $A);
 $r->post('/pengguna/{id}/blacklist', [PenggunaController::class, 'blacklist'], $AO);
-
-// Demo Mode (DEMO_MODE=true di .env; admin & pemilik)
-$r->get('/demo', [DemoController::class, 'index'], $AO);
-$r->post('/demo/skenario', [DemoController::class, 'skenario'], $AO);
-$r->post('/demo/penjadwal', [DemoController::class, 'penjadwal'], $AO);
-$r->post('/demo/akun', [DemoController::class, 'akun'], $AO);
-$r->post('/demo/reset', [DemoController::class, 'reset'], $AO);
-$r->post('/demo/hapus', [DemoController::class, 'hapus'], $AO);
 
 return $r;

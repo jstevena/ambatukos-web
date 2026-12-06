@@ -28,6 +28,11 @@ class PenggunaRepository extends Repository
         return $this->insert('pengguna', $data);
     }
 
+    public function byEmailToken(string $token): ?array
+    {
+        return Database::one('SELECT * FROM pengguna WHERE email_token = ?', [$token]);
+    }
+
     public function update(int $id, array $data): void
     {
         $this->updateById('pengguna', 'id_pengguna', $id, $data);
@@ -131,8 +136,9 @@ class PenggunaRepository extends Repository
     public function anonimkan(int $id): void
     {
         Database::exec('DELETE FROM notifikasi WHERE id_pengguna = ?', [$id]);
+        Database::exec('DELETE FROM email_antrian WHERE id_pengguna = ?', [$id]);
         Database::exec(
-            "UPDATE pengguna SET nama = ?, username = ?, password_hash = ?, no_hp = NULL, nik = NULL, status_akun = 'nonaktif'
+            "UPDATE pengguna SET nama = ?, username = ?, password_hash = ?, no_hp = NULL, nik = NULL, email = NULL, email_terverifikasi = 0, email_token = NULL, google_id = NULL, status_akun = 'nonaktif'
               WHERE id_pengguna = ?",
             ['Mantan Penyewa #' . $id, 'terhapus_' . $id, password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT), $id]
         );

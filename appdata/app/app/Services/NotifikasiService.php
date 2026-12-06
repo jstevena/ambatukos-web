@@ -15,6 +15,8 @@ class NotifikasiService
     public function kirim(int $idPengguna, string $jenis, string $pesan): void
     {
         $this->repo->create($idPengguna, $jenis, $pesan);
+        // Salinan lewat email (tagihan, verifikasi pembayaran, pengingat) bila penyewa punya email terverifikasi.
+        (new EmailService())->notifikasiKePengguna($idPengguna, $jenis, $pesan);
     }
 
     public function kirimKeAdmin(string $jenis, string $pesan): void

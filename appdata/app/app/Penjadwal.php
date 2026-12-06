@@ -20,6 +20,7 @@ class Penjadwal
             'Tandai tagihan Terlambat' => fn() => $tagihan->tandaiTerlambat(),
             'Hitung denda harian' => fn() => $tagihan->hitungDenda(),
             'Kirim pengingat keterlambatan harian' => fn() => $tagihan->kirimPengingatTerlambat(),
+            'Kirim email antrian' => fn() => (new EmailService())->kirimAntrian(),
         ];
         $log = [];
         foreach ($langkah as $nama => $fn) {
