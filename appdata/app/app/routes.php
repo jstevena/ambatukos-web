@@ -112,4 +112,13 @@ $r->post('/admin/janji/{id}/tolak', [JanjiBayarController::class, 'tolak'], $A);
 $r->post('/admin/pemesanan/{id}/putus', [PemesananController::class, 'putus'], $A);
 $r->post('/pengguna/{id}/blacklist', [PenggunaController::class, 'blacklist'], $AO);
 
+
+// Demo Mode (DEMO_MODE=true di .env; admin & pemilik)
+$r->get('/demo', [DemoController::class, 'index'], $AO);
+$r->post('/demo/skenario', [DemoController::class, 'skenario'], $AO);
+$r->post('/demo/penjadwal', [DemoController::class, 'penjadwal'], $AO);
+$r->post('/demo/akun', [DemoController::class, 'akun'], $AO);
+$r->post('/demo/reset', [DemoController::class, 'reset'], $AO);
+$r->post('/demo/hapus', [DemoController::class, 'hapus'], $AO);
+
 return $r;
