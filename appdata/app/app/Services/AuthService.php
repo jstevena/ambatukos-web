@@ -133,7 +133,8 @@ class AuthService
 
     public function emailTerpakai(string $email): bool
     {
-        return $this->repo->byEmail($email) !== null;
+        $u = $this->repo->byEmail($email);
+        return $u !== null && !empty($u['email_terverifikasi']); // email yang belum dikonfirmasi tidak menghalangi pemilik sah
     }
 
     public function infoGoogle(int $idPengguna): array
@@ -156,6 +157,7 @@ class AuthService
         if ($lain !== null && (int)$lain['id_pengguna'] !== $idPengguna) {
             throw new AppException('Akun Google ini sudah terhubung dengan akun lain.');
         }
+        (new EmailService())->bebaskanEmailBelumTerverifikasi($email, $idPengguna);
         $emailLain = $this->repo->byEmail($email);
         if ($emailLain !== null && (int)$emailLain['id_pengguna'] !== $idPengguna) {
             throw new AppException('Email Google ini sudah dipakai akun lain.');
@@ -182,6 +184,7 @@ class AuthService
         if (!preg_match('/^[0-9]{16}$/', $nik)) {
             throw new AppException('NIK harus 16 digit angka.');
         }
+        (new EmailService())->bebaskanEmailBelumTerverifikasi((string)$pending['email']);
         if ($this->repo->byGoogleId($pending['sub']) !== null || $this->repo->byEmail($pending['email']) !== null) {
             throw new AppException('Akun Google ini sudah terdaftar. Silakan masuk dengan Google.');
         }
@@ -293,11 +296,16 @@ class AuthService
     public function autentikasi(string $username, string $password): array
     {
         $input = trim($username);
-        $u = str_contains($input, '@')
-            ? $this->repo->byEmail($input)
+        $lewatEmail = str_contains($input, '@');
+        $u = $lewatEmail
+            ? $this->repo->byEmail(strtolower($input))
             : $this->repo->byUsername($input);
         if ($u === null || empty($u['password_diatur']) || !password_verify($password, $u['password_hash'])) {
             throw new AppException('Username/email atau password salah.');
+        }
+        // Email baru dapat dipakai login setelah dikonfirmasi (dicek setelah password benar agar tidak membocorkan keberadaan akun).
+        if ($lewatEmail && empty($u['email_terverifikasi'])) {
+            throw new AppException('Email ini belum dikonfirmasi sehingga belum bisa dipakai untuk login. Konfirmasi lewat tautan di email, atau masuk dengan username.');
         }
         if ($u['status_akun'] !== 'aktif') {
             throw new AppException('Akun belum aktif. Hubungi pengelola kos.');

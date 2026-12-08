@@ -10,13 +10,16 @@ class EmailService
 {
     public const JENIS_EMAIL = ['tagihan', 'verifikasi', 'pengingat'];
 
+    /** Pengirim latar belakang sudah dipicu pada permintaan web ini (cukup sekali per permintaan). */
+    private static bool $dipicu = false;
+
     private const SUBJEK = [
         'tagihan' => 'Informasi tagihan',
         'verifikasi' => 'Pembaruan verifikasi pembayaran',
         'pengingat' => 'Pengingat tagihan',
     ];
 
-    private const CATATAN = 'Email ini dikirim otomatis karena Anda mencantumkan email di AmbatuKos untuk notifikasi pembayaran, jatuh tempo, dan persetujuan pembayaran. Anda dapat mengubah atau menghapus email kapan saja di menu Akun Saya.';
+    private const CATATAN = 'Email ini dikirim otomatis karena Anda mencantumkan email di AmbatuKos. Email dapat digunakan untuk login dan akan digunakan juga untuk mengirim notifikasi pembayaran, jatuh tempo, dan persetujuan pembayaran. Anda dapat mengubah atau menghapus email kapan saja di menu Akun Saya.';
 
     public static function aktif(): bool
     {
@@ -56,6 +59,15 @@ class EmailService
         if ($lain !== null && (int)$lain['id_pengguna'] !== (int)$kecualiId) {
             throw new AppException('Email sudah dipakai akun lain.');
         }
+    }
+
+    /** Email yang dipegang akun lain tetapi BELUM dikonfirmasi dilepas, agar pemilik sah (terverifikasi Google) dapat memakainya. */
+    public function bebaskanEmailBelumTerverifikasi(string $email, ?int $kecualiId = null): void
+    {
+        Database::exec(
+            'UPDATE pengguna SET email = NULL, email_token = NULL WHERE email = ? AND email_terverifikasi = 0 AND id_pengguna <> ?',
+            [$email, (int)$kecualiId]
+        );
     }
 
     /** Pasang/ubah email penyewa lalu kirim email terima kasih + konfirmasi. $konteks: 'daftar' atau 'profil'. */
@@ -173,6 +185,23 @@ class EmailService
             "INSERT INTO email_antrian (id_pengguna, ke, subjek, isi_teks, isi_html, status, percobaan, dibuat) VALUES (?, ?, ?, ?, ?, 'Menunggu', 0, ?)",
             [$idPengguna, $ke, mb_substr($subjek, 0, 200), $teks, $html, date('Y-m-d H:i:s')]
         );
+        self::picuPengirim();
+    }
+
+    /**
+     * Kirim sekarang tanpa menunggu penjadwal: jalankan scripts/kirim-email.php di latar belakang (tidak menahan halaman).
+     * Jeda 2 detik memberi waktu transaksi database yang sedang berjalan untuk selesai. Bila exec() dinonaktifkan atau
+     * gagal, penjadwal tetap mengirim pada putaran berikutnya.
+     */
+    private static function picuPengirim(): void
+    {
+        if (self::$dipicu || PHP_SAPI === 'cli' || !self::aktif() || !function_exists('exec')) {
+            return;
+        }
+        self::$dipicu = true;
+        $php = is_executable('/usr/local/bin/php') ? '/usr/local/bin/php' : 'php';
+        $perintah = 'sleep 2; ' . escapeshellarg($php) . ' ' . escapeshellarg(BASE_PATH . '/scripts/kirim-email.php');
+        @exec('nohup sh -c ' . escapeshellarg($perintah) . ' > /dev/null 2>&1 &');
     }
 
     private function antrikanSambutan(string $nama, string $email, ?string $token, string $konteks): void
@@ -184,13 +213,13 @@ class EmailService
         $subjek = $daftar ? 'Terima kasih sudah mendaftar di AmbatuKos' : 'Terima kasih sudah mencantumkan email di AmbatuKos';
         $para = ['Halo ' . $nama . ','];
         $para[] = $daftar ? 'Terima kasih sudah mendaftar di AmbatuKos.' : 'Terima kasih sudah mencantumkan email pada akun AmbatuKos Anda.';
-        $para[] = 'Email ini kami gunakan hanya untuk mengirim notifikasi pembayaran, pengingat jatuh tempo, dan persetujuan pembayaran. Pencantuman email bersifat opsional dan tidak dipakai untuk promosi.';
+        $para[] = 'Email ini dapat digunakan untuk login dan akan digunakan juga untuk mengirim notifikasi pembayaran, pengingat jatuh tempo, dan persetujuan pembayaran. Pencantuman email bersifat opsional dan tidak dipakai untuk promosi.';
         $tombol = null;
         if ($token !== null) {
-            $para[] = 'Konfirmasi alamat email ini agar notifikasi dapat dikirim:';
+            $para[] = 'Konfirmasi alamat email ini agar dapat dipakai untuk login dan menerima notifikasi:';
             $tombol = ['Konfirmasi email', self::appUrl() . '/email/verifikasi/' . $token];
         } else {
-            $para[] = 'Email Anda sudah terverifikasi melalui Google, sehingga notifikasi akan dikirim ke alamat ini.';
+            $para[] = 'Email Anda sudah terverifikasi melalui Google, sehingga dapat dipakai untuk login dan notifikasi akan dikirim ke alamat ini.';
         }
         $para[] = 'Jika Anda tidak merasa melakukan ini, abaikan email ini.';
         [$teks, $html] = self::render($subjek, $para, $tombol, self::CATATAN);

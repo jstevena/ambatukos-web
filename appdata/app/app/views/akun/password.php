@@ -50,10 +50,10 @@
     <?php if ($user['peran'] === 'penyewa'): $em = $emailInfo ?? ['email' => null, 'terverifikasi' => false, 'smtp' => false]; ?>
     <div class="card">
       <h2>Email Notifikasi <small class="muted">(opsional)</small></h2>
-      <p class="muted small">Dipakai hanya untuk notifikasi pembayaran, pengingat jatuh tempo, dan persetujuan pembayaran. Tidak dipakai untuk promosi.</p>
+      <p class="muted small">Email dapat digunakan untuk login dan akan digunakan juga untuk mengirim notifikasi.</p>
       <?php if (!empty($em['email'])): ?>
         <p style="margin:0 0 12px"><strong><?= e($em['email']) ?></strong> <?= $em['terverifikasi'] ? badge('Terkonfirmasi', 'ok') : badge('Belum dikonfirmasi', 'warn') ?></p>
-        <?php if (!$em['terverifikasi']): ?><p class="muted small">Buka email konfirmasi yang kami kirim, lalu klik tautannya. Notifikasi baru dikirim setelah dikonfirmasi.</p><?php endif; ?>
+        <?php if (!$em['terverifikasi']): ?><p class="muted small">Buka email konfirmasi yang kami kirim, lalu klik tautannya. Email dapat dipakai untuk login dan menerima notifikasi setelah dikonfirmasi.</p><?php endif; ?>
       <?php endif; ?>
       <form method="post" action="/akun/email" autocomplete="off">
         <?= csrf_field() ?>
