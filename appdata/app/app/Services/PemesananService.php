@@ -170,6 +170,9 @@ class PemesananService
             if (($p['status_keluar'] ?? null) === 'Diajukan') {
                 throw new AppException('Pengajuan berhenti menyewa sudah dikirim sebelumnya.');
             }
+            if ($this->tagihan->belumLunasByPemesanan($id) > 0) {
+                throw new AppException('Anda masih memiliki tagihan atau tunggakan yang belum lunas. Lunasi seluruh tagihan terlebih dahulu sebelum mengajukan berhenti menyewa.');
+            }
             $this->pemesanan->update($id, [
                 'tanggal_keluar_rencana' => $tglKeluar,
                 'alasan_keluar' => mb_substr($alasan, 0, 255),
