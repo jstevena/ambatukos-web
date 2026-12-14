@@ -65,6 +65,7 @@ $r->post('/admin/pengumuman/{id}/umumkan', [PengumumanSewaController::class, 'um
 // Pemilik & Admin
 $r->get('/pemilik/kenaikan-sewa', [PengumumanSewaController::class, 'pemilik'], $AO);
 $r->post('/pemilik/kenaikan-sewa', [PengumumanSewaController::class, 'tetapkan'], $AO);
+$r->post('/pemilik/kenaikan-sewa/aturan', [PengumumanSewaController::class, 'aturan'], $AO);
 $r->post('/pemilik/kenaikan-sewa/{id}/umumkan', [PengumumanSewaController::class, 'umumkanPemilik'], $AO);
 
 // Manajemen pengguna (admin & pemilik)
@@ -76,9 +77,9 @@ $r->post('/pengguna', [PenggunaController::class, 'simpanBaru'], $AO);
 $r->get('/pengguna/{id}/ubah', [PenggunaController::class, 'formUbah'], $AO);
 $r->post('/pengguna/{id}/ubah', [PenggunaController::class, 'ubah'], $AO);
 
-// Laporan
-$r->get('/laporan', [LaporanController::class, 'index'], $AO);
-$r->get('/laporan/unduh', [LaporanController::class, 'unduh'], $AO);
+// Laporan (hanya pemilik)
+$r->get('/laporan', [LaporanController::class, 'index'], $O);
+$r->get('/laporan/unduh', [LaporanController::class, 'unduh'], $O);
 
 // Keluhan
 $r->get('/keluhan', [KeluhanController::class, 'index'], ['penyewa', 'admin', 'pemilik']);

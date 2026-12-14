@@ -94,7 +94,7 @@ function menu_for(?string $role): array
             ['Dashboard', '/dashboard'], ['Kelola Kamar', '/admin/kamar'], ['Verifikasi Pembayaran', '/admin/verifikasi'],
             ['Penyewa Belum Bayar', '/admin/belum-bayar'], ['Kenaikan Sewa', '/pemilik/kenaikan-sewa'],
             ['Pengumuman Sewa', '/admin/pengumuman'], ['Fasilitas Umum', '/pemilik/fasilitas'],
-            ['Keluhan', '/keluhan'], ['Pengguna', '/pengguna'], ['Laporan Pendapatan', '/laporan'],
+            ['Keluhan', '/keluhan'], ['Pengguna', '/pengguna'],
         ],
         'pengelola' => [
             ['Dashboard', '/dashboard'], ['Data Kamar', '/admin/kamar'], ['Verifikasi Pembayaran', '/admin/verifikasi'],
