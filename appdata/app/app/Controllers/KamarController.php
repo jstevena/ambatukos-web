@@ -37,7 +37,7 @@ class KamarController extends Controller
         $page = $this->page();
         $this->view('kamar/kelola', [
             'title' => 'Kelola Kamar', 'd' => $this->svc->daftar($status, $page), 'status' => $status, 'page' => $page,
-            'sewaAktif' => $this->svc->penyewaAktifPerKamar(),
+            'sewaAktif' => $this->svc->pengajuanKeluarPerKamar(),
         ]);
     }
 

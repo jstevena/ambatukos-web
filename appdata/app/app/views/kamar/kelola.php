@@ -33,7 +33,14 @@ $cur = $status ?? '';
             <?= rupiah((float)$k['biaya_per_bulan'] - $dp) ?>
             <div class="small muted">DP <?= rupiah($dp) ?></div>
           </td>
-          <td data-label="Status"><?= badge($k['status']) ?></td>
+          <td data-label="Status">
+            <?= badge($k['status']) ?>
+            <?php $sa = $sewaAktif[(int)$k['id_kamar']] ?? null; ?>
+            <?php if ($sa && ($sa['status_keluar'] ?? null) === 'Diajukan'): ?>
+              <div class="small" style="margin-top:4px"><?= badge('Ajukan Keluar', 'warn') ?> <?= e(tgl($sa['tanggal_keluar_rencana'])) ?></div>
+              <div class="small muted"><?= e($sa['nama_penyewa']) ?>: <?= e($sa['alasan_keluar']) ?></div>
+            <?php endif; ?>
+          </td>
           <td data-label="Aksi">
             <div class="row-actions">
               <?php if ($bisaKelola): ?><a class="btn btn-outline btn-sm" href="/admin/kamar/<?= (int)$k['id_kamar'] ?>/ubah">Ubah</a><?php endif; ?>
@@ -48,8 +55,15 @@ $cur = $status ?? '';
                   <button class="btn btn-outline btn-sm" type="submit">Maintenance</button>
                 </form>
               <?php endif; ?>
-              <?php if ($bisaKelola && isset($sewaAktif[(int)$k['id_kamar']])): ?>
-                <form method="post" action="/admin/pemesanan/<?= (int)$sewaAktif[(int)$k['id_kamar']] ?>/akhiri" data-confirm="Akhiri sewa kamar <?= e($k['nomor_kamar']) ?>? Status kamar akan menjadi Maintenance.">
+              <?php if ($sa && ($sa['status_keluar'] ?? null) === 'Diajukan' && ($bisaMaintenance || $bisaKelola)): ?>
+                <form method="post" action="/admin/pemesanan/<?= (int)$sa['id_pemesanan'] ?>/akhiri" data-confirm="Selesaikan keluar sewa kamar <?= e($k['nomor_kamar']) ?>? Status kamar akan menjadi Maintenance." style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+                  <?= csrf_field() ?>
+                  <label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" name="cek_kamar" value="1" required style="width:auto"> Kondisi kamar dicek</label>
+                  <label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" name="cek_kunci" value="1" required style="width:auto"> Kunci &amp; akses kembali</label>
+                  <button class="btn btn-sm" type="submit">Selesaikan Keluar</button>
+                </form>
+              <?php elseif ($bisaKelola && $sa): ?>
+                <form method="post" action="/admin/pemesanan/<?= (int)$sa['id_pemesanan'] ?>/akhiri" data-confirm="Akhiri sewa kamar <?= e($k['nomor_kamar']) ?>? Status kamar akan menjadi Maintenance.">
                   <?= csrf_field() ?><button class="btn btn-outline btn-sm" type="submit">Akhiri Sewa</button>
                 </form>
               <?php endif; ?>

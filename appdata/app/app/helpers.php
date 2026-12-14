@@ -134,6 +134,7 @@ function link_notifikasi(string $jenis, ?string $peran): string
         'kenaikan_sewa' => $peran === 'admin' ? '/admin/pengumuman' : '/beranda',
         'janji_bayar' => $peran === 'admin' ? '/admin/belum-bayar' : '/pembayaran',
         'keluhan' => '/keluhan',
+        'keluar_kos' => in_array($peran, ['admin', 'pengelola', 'pemilik'], true) ? '/admin/kamar' : '/pemesanan',
         default => '/notifikasi',
     };
 }

@@ -61,4 +61,74 @@
       <button class="btn btn-danger" type="submit">Batalkan Pemesanan</button>
     </form>
   </div>
+<?php elseif ($p['status'] === 'Aktif'): ?>
+  <?php if (($p['status_keluar'] ?? null) === 'Diajukan'): ?>
+    <div class="card form-wide">
+      <div class="page-head" style="margin-bottom:8px">
+        <h2 style="margin:0">Pengajuan Berhenti Menyewa</h2>
+        <?= badge('Diajukan') ?>
+      </div>
+      <dl class="kv">
+        <dt>Rencana tanggal keluar</dt><dd><strong><?= e(tgl($p['tanggal_keluar_rencana'])) ?></strong></dd>
+        <dt>Alasan</dt><dd><?= e($p['alasan_keluar']) ?></dd>
+      </dl>
+      <div class="alert alert-info" style="margin-top:12px">
+        Pengajuan Anda sedang diproses. Sebelum keluar, pengelola akan mengecek kondisi kamar (cat tembok, kasur, AC, kamar mandi, dll.) dan seluruh kunci kamar, kunci gerbang, serta kartu akses wajib dikembalikan lengkap. Pastikan seluruh tagihan telah lunas.
+      </div>
+      <form method="post" action="/pemesanan/<?= (int)$p['id_pemesanan'] ?>/batal-berhenti" data-confirm="Batalkan pengajuan berhenti menyewa? Anda akan tetap melanjutkan sewa.">
+        <?= csrf_field() ?>
+        <button class="btn btn-outline btn-sm" type="submit">Batalkan Pengajuan Keluar</button>
+      </form>
+    </div>
+  <?php else: ?>
+    <div class="card form-wide">
+      <h2>Berhenti Menyewa Kosan</h2>
+      <div class="alert alert-info" style="margin-bottom:14px">
+        <strong>Syarat &amp; Ketentuan Berhenti Menyewa:</strong>
+        <ul style="margin:6px 0 0 18px;padding:0">
+          <li><strong>Pemberitahuan Sebelumnya (Notice Period):</strong> Minimal 14&ndash;30 hari sebelum rencana keluar untuk sewa bulanan (1&ndash;2 bulan untuk sewa tahunan).</li>
+          <li><strong>Pengembalian Uang Sewa &amp; Deposit:</strong> Sisa uang sewa yang sudah dibayarkan di muka tidak dapat dikembalikan (<em>non-refundable</em>). Uang deposit/jaminan (jika ada) hanya dikembalikan bila kamar bersih, tidak ada kerusakan, tidak ada tunggakan, dan tidak melanggar aturan pemberitahuan mendadak.</li>
+          <li><strong>Pengecekan Kamar &amp; Kunci:</strong> Pengelola akan mengecek kondisi kamar (cat tembok, kasur, AC, kamar mandi, dll.) dan kunci kamar, kunci gerbang, serta kartu akses wajib dikembalikan lengkap.</li>
+        </ul>
+      </div>
+      <form method="post" action="/pemesanan/<?= (int)$p['id_pemesanan'] ?>/berhenti" data-confirm="Kirim pengajuan berhenti menyewa? Pastikan Anda telah membaca seluruh syarat dan ketentuan.">
+        <?= csrf_field() ?>
+        <div class="cols-2">
+          <div class="field">
+            <label for="tanggal_keluar">Rencana tanggal keluar</label>
+            <input type="date" id="tanggal_keluar" name="tanggal_keluar" min="<?= date('Y-m-d') ?>" value="<?= e(old('tanggal_keluar', date('Y-m-d', strtotime('+14 days')))) ?>" required>
+            <div class="hint" id="hNotice">Disarankan minimal 14 hari dari hari ini (<?= e(tgl(date('Y-m-d', strtotime('+14 days')))) ?>).</div>
+          </div>
+          <div class="field">
+            <label for="alasan_keluar">Alasan berhenti menyewa</label>
+            <input type="text" id="alasan_keluar" name="alasan" maxlength="255" value="<?= e(old('alasan')) ?>" required placeholder="mis. Pindah kerja / selesai kuliah">
+          </div>
+        </div>
+        <div class="field">
+          <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;cursor:pointer">
+            <input type="checkbox" name="setuju" value="1" required style="width:auto;margin-top:3px">
+            <span>Saya menyetujui ketentuan notice period, sisa uang sewa tidak dapat dikembalikan, tidak ada tunggakan tagihan, serta bersedia menjalani pengecekan kamar dan pengembalian kunci/kartu akses lengkap.</span>
+          </label>
+        </div>
+        <button class="btn btn-danger" type="submit">Ajukan Berhenti Menyewa</button>
+      </form>
+    </div>
+    <script>
+    (function () {
+      var t = document.getElementById('tanggal_keluar'), h = document.getElementById('hNotice');
+      if (!t || !h) return;
+      t.addEventListener('change', function () {
+        if (!t.value) return;
+        var diff = Math.round((new Date(t.value + 'T00:00:00') - new Date('<?= date('Y-m-d') ?>T00:00:00')) / 86400000);
+        if (diff < 14) {
+          h.style.color = 'var(--warn)';
+          h.textContent = 'Pemberitahuan ' + diff + ' hari (< 14 hari): termasuk pemberitahuan mendadak.';
+        } else {
+          h.style.color = 'var(--ok)';
+          h.textContent = 'Pemberitahuan ' + diff + ' hari memenuhi minimal 14 hari.';
+        }
+      });
+    })();
+    </script>
+  <?php endif; ?>
 <?php endif; ?>

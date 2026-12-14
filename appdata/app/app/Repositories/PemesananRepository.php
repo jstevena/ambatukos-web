@@ -65,12 +65,27 @@ class PemesananRepository extends Repository
         return Database::all("SELECT * FROM pemesanan WHERE status = 'Aktif'");
     }
 
-    /** Penyewa aktif per kamar (untuk tombol Akhiri Sewa di Kelola Kamar). */
+    /** Penyewa aktif per kamar (untuk Kelola Kamar & pengajuan berhenti sewa). */
     public function aktifIdPerKamar(): array
     {
         $map = [];
         foreach (Database::all("SELECT id_kamar, id_pemesanan FROM pemesanan WHERE status = 'Aktif'") as $r) {
             $map[(int)$r['id_kamar']] = (int)$r['id_pemesanan'];
+        }
+        return $map;
+    }
+
+    public function aktifDetailPerKamar(): array
+    {
+        $map = [];
+        $rows = Database::all(
+            "SELECT p.id_kamar, p.id_pemesanan, p.tanggal_keluar_rencana, p.alasan_keluar, p.status_keluar, u.nama AS nama_penyewa
+               FROM pemesanan p
+               JOIN pengguna u ON u.id_pengguna = p.id_penyewa
+              WHERE p.status = 'Aktif'"
+        );
+        foreach ($rows as $r) {
+            $map[(int)$r['id_kamar']] = $r;
         }
         return $map;
     }

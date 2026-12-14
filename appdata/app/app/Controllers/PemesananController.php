@@ -60,9 +60,23 @@ class PemesananController extends Controller
         $this->redirect('/pemesanan/' . (int)$id);
     }
 
+    public function berhenti(string $id): void
+    {
+        $this->svc->ajukanBerhenti(Auth::id(), (int)$id, $_POST);
+        flash('success', 'Pengajuan berhenti menyewa dikirim. Silakan koordinasikan pengecekan kamar dan pengembalian kunci dengan pengelola.');
+        $this->redirect('/pemesanan/' . (int)$id);
+    }
+
+    public function batalBerhenti(string $id): void
+    {
+        $this->svc->batalBerhenti(Auth::id(), (int)$id);
+        flash('success', 'Pengajuan berhenti menyewa dibatalkan.');
+        $this->redirect('/pemesanan/' . (int)$id);
+    }
+
     public function akhiri(string $id): void
     {
-        $this->svc->akhiriSewa((int)$id);
+        $this->svc->akhiriSewa((int)$id, !empty($_POST['cek_kamar']), !empty($_POST['cek_kunci']));
         flash('success', 'Sewa diakhiri. Status kamar menjadi Maintenance.');
         $this->redirect('/admin/kamar');
     }

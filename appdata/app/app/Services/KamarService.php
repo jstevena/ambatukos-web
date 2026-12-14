@@ -59,9 +59,9 @@ class KamarService
         return $this->repo->countByStatus();
     }
 
-    public function penyewaAktifPerKamar(): array
+    public function pengajuanKeluarPerKamar(): array
     {
-        return $this->pemesanan->aktifIdPerKamar();
+        return $this->pemesanan->aktifDetailPerKamar();
     }
 
     /** Biaya sewa bulanan yang berlaku pada tanggal tertentu (BR-12: kenaikan hanya setelah diumumkan). */

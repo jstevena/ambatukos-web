@@ -145,13 +145,79 @@ class PemesananService
         });
     }
 
-    /** Admin mengakhiri sewa (penyewa keluar). Kamar kembali Tersedia. */
-    public function akhiriSewa(int $id): void
+    /** Penyewa mengajukan berhenti menyewa kosan (notice period, non-refundable, cek kamar & kunci). */
+    public function ajukanBerhenti(int $idPenyewa, int $id, array $in): void
     {
-        Database::transaction(function () use ($id) {
+        $tglKeluar = $this->tanggal((string)($in['tanggal_keluar'] ?? ''), 'Rencana tanggal keluar');
+        if ($tglKeluar < date('Y-m-d')) {
+            throw new AppException('Rencana tanggal keluar tidak boleh sebelum hari ini.');
+        }
+        $alasan = trim((string)($in['alasan'] ?? ''));
+        if ($alasan === '') {
+            throw new AppException('Alasan berhenti menyewa wajib diisi.');
+        }
+        if (empty($in['setuju'])) {
+            throw new AppException('Anda wajib menyetujui ketentuan berhenti menyewa terlebih dahulu.');
+        }
+        Database::transaction(function () use ($idPenyewa, $id, $tglKeluar, $alasan) {
+            $p = $this->pemesanan->find($id, true);
+            if ($p === null || (int)$p['id_penyewa'] !== $idPenyewa) {
+                throw new AppException('Pemesanan tidak ditemukan.');
+            }
+            if ($p['status'] !== 'Aktif') {
+                throw new AppException('Hanya sewa yang berstatus Aktif yang dapat diajukan berhenti.');
+            }
+            if (($p['status_keluar'] ?? null) === 'Diajukan') {
+                throw new AppException('Pengajuan berhenti menyewa sudah dikirim sebelumnya.');
+            }
+            $this->pemesanan->update($id, [
+                'tanggal_keluar_rencana' => $tglKeluar,
+                'alasan_keluar' => mb_substr($alasan, 0, 255),
+                'status_keluar' => 'Diajukan',
+            ]);
+            $kamar = $this->kamar->find((int)$p['id_kamar']);
+            $u = $this->pengguna->byId($idPenyewa);
+            $this->notif->kirimKePeran(
+                ['admin', 'pengelola', 'pemilik'],
+                'keluar_kos',
+                sprintf(
+                    'Penyewa %s (Kamar %s) mengajukan berhenti menyewa dengan rencana keluar %s.',
+                    $u['nama'] ?? 'Penyewa',
+                    $kamar['nomor_kamar'] ?? '-',
+                    tgl($tglKeluar)
+                )
+            );
+        });
+    }
+
+    public function batalBerhenti(int $idPenyewa, int $id): void
+    {
+        Database::transaction(function () use ($idPenyewa, $id) {
+            $p = $this->pemesanan->find($id, true);
+            if ($p === null || (int)$p['id_penyewa'] !== $idPenyewa) {
+                throw new AppException('Pemesanan tidak ditemukan.');
+            }
+            if ($p['status'] !== 'Aktif' || ($p['status_keluar'] ?? null) !== 'Diajukan') {
+                throw new AppException('Tidak ada pengajuan berhenti menyewa yang dapat dibatalkan.');
+            }
+            $this->pemesanan->update($id, [
+                'tanggal_keluar_rencana' => null,
+                'alasan_keluar' => null,
+                'status_keluar' => null,
+            ]);
+        });
+    }
+
+    /** Admin/pengelola mengakhiri sewa (penyewa keluar). Kamar masuk status Maintenance. */
+    public function akhiriSewa(int $id, bool $cekKamar = false, bool $cekKunci = false): void
+    {
+        Database::transaction(function () use ($id, $cekKamar, $cekKunci) {
             $p = $this->pemesanan->find($id, true);
             if ($p === null || $p['status'] !== 'Aktif') {
                 throw new AppException('Sewa aktif tidak ditemukan.');
+            }
+            if (($p['status_keluar'] ?? null) === 'Diajukan' && (!$cekKamar || !$cekKunci)) {
+                throw new AppException('Pastikan kondisi kamar sudah dicek dan seluruh kunci/kartu akses sudah dikembalikan sebelum mengakhiri sewa.');
             }
             if ($this->tagihan->belumLunasByPemesanan($id) > 0) {
                 throw new AppException('Masih ada tagihan yang belum lunas. Selesaikan terlebih dahulu.');
@@ -162,7 +228,11 @@ class PemesananService
 
     private function selesaikan(array $p): void
     {
-        $this->pemesanan->update((int)$p['id_pemesanan'], ['status' => 'Selesai']);
+        $upd = ['status' => 'Selesai'];
+        if (($p['status_keluar'] ?? null) === 'Diajukan') {
+            $upd['status_keluar'] = 'Selesai';
+        }
+        $this->pemesanan->update((int)$p['id_pemesanan'], $upd);
         $this->kamar->setStatus((int)$p['id_kamar'], 'Maintenance');
         $this->notif->kirim((int)$p['id_penyewa'], 'tagihan', 'Masa sewa Anda telah berakhir. Terima kasih telah menyewa di AmbatuKos.');
     }
