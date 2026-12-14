@@ -68,18 +68,85 @@ class LaporanService
         return $this->rekap(date('Y-m'))['total'];
     }
 
-    public function csv(string $dari, ?string $sampai = null): string
+    public function excel(string $dari, ?string $sampai = null): string
     {
         $r = $this->rekap($dari, $sampai);
-        $f = fopen('php://temp', 'r+');
-        fputcsv($f, ['Tanggal Verifikasi', 'Kamar', 'Penyewa', 'Jenis', 'Periode', 'Jumlah']);
-        foreach ($r['rows'] as $x) {
-            fputcsv($f, [$x['tanggal_verifikasi'], $x['nomor_kamar'], $x['nama_penyewa'], $x['jenis'], $x['periode_ke'] ?? '', $x['jumlah']]);
+        $fmtBulan = static fn(string $ym): string => BULAN_ID[(int)substr($ym, 5, 2)] . ' ' . substr($ym, 0, 4);
+        $periodeLabel = $r['dari'] === $r['sampai'] ? $fmtBulan($r['dari']) : $fmtBulan($r['dari']) . ' - ' . $fmtBulan($r['sampai']);
+        $xml = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+
+        $rowsXml = '';
+        $rowsXml .= '<Row ss:Height="24"><Cell ss:MergeAcross="6" ss:StyleID="title"><Data ss:Type="String">LAPORAN PENDAPATAN AMBATUKOS</Data></Cell></Row>';
+        $rowsXml .= '<Row><Cell ss:MergeAcross="6" ss:StyleID="sub"><Data ss:Type="String">Periode: ' . $xml($periodeLabel) . '</Data></Cell></Row>';
+        $rowsXml .= '<Row><Cell ss:MergeAcross="6" ss:StyleID="meta"><Data ss:Type="String">Jumlah Transaksi: ' . count($r['rows']) . '   |   Kamar Terisi Saat Ini: ' . (int)$r['jumlahKamarTerisi'] . '   |   Diunduh: ' . $xml(tgl(date('Y-m-d H:i:s'), true)) . '</Data></Cell></Row>';
+        $rowsXml .= '<Row/>';
+
+        // Ringkasan per jenis tagihan
+        $rowsXml .= '<Row><Cell ss:MergeAcross="1" ss:StyleID="sec"><Data ss:Type="String">RINGKASAN PER JENIS TAGIHAN</Data></Cell></Row>';
+        $rowsXml .= '<Row><Cell ss:StyleID="th"><Data ss:Type="String">Jenis Tagihan</Data></Cell><Cell ss:StyleID="thR"><Data ss:Type="String">Jumlah</Data></Cell></Row>';
+        foreach ($r['perJenis'] as $jenis => $jumlah) {
+            $rowsXml .= '<Row><Cell ss:StyleID="td"><Data ss:Type="String">' . $xml($jenis) . '</Data></Cell><Cell ss:StyleID="num"><Data ss:Type="Number">' . (float)$jumlah . '</Data></Cell></Row>';
         }
-        fputcsv($f, ['', '', '', '', 'TOTAL', $r['total']]);
-        rewind($f);
-        $csv = stream_get_contents($f);
-        fclose($f);
-        return "\xEF\xBB\xBF" . $csv;
+        $rowsXml .= '<Row><Cell ss:StyleID="tot"><Data ss:Type="String">Total</Data></Cell><Cell ss:StyleID="totNum"><Data ss:Type="Number">' . (float)$r['total'] . '</Data></Cell></Row>';
+        $rowsXml .= '<Row/>';
+
+        // Rincian transaksi
+        $rowsXml .= '<Row><Cell ss:MergeAcross="6" ss:StyleID="sec"><Data ss:Type="String">RINCIAN TRANSAKSI</Data></Cell></Row>';
+        $rowsXml .= '<Row>'
+            . '<Cell ss:StyleID="thC"><Data ss:Type="String">No</Data></Cell>'
+            . '<Cell ss:StyleID="th"><Data ss:Type="String">Tanggal Verifikasi</Data></Cell>'
+            . '<Cell ss:StyleID="thC"><Data ss:Type="String">Kamar</Data></Cell>'
+            . '<Cell ss:StyleID="th"><Data ss:Type="String">Penyewa</Data></Cell>'
+            . '<Cell ss:StyleID="th"><Data ss:Type="String">Jenis Tagihan</Data></Cell>'
+            . '<Cell ss:StyleID="thC"><Data ss:Type="String">Periode</Data></Cell>'
+            . '<Cell ss:StyleID="thR"><Data ss:Type="String">Jumlah</Data></Cell>'
+            . '</Row>';
+
+        if ($r['rows'] === []) {
+            $rowsXml .= '<Row><Cell ss:MergeAcross="6" ss:StyleID="td"><Data ss:Type="String">Tidak ada data transaksi pada periode ini.</Data></Cell></Row>';
+        } else {
+            foreach ($r['rows'] as $idx => $x) {
+                $periodeKe = $x['periode_ke'] ? '#' . (int)$x['periode_ke'] : '-';
+                $rowsXml .= '<Row>'
+                    . '<Cell ss:StyleID="tdC"><Data ss:Type="Number">' . ($idx + 1) . '</Data></Cell>'
+                    . '<Cell ss:StyleID="td"><Data ss:Type="String">' . $xml(tgl($x['tanggal_verifikasi'], true)) . '</Data></Cell>'
+                    . '<Cell ss:StyleID="tdC"><Data ss:Type="String">' . $xml($x['nomor_kamar']) . '</Data></Cell>'
+                    . '<Cell ss:StyleID="td"><Data ss:Type="String">' . $xml($x['nama_penyewa']) . '</Data></Cell>'
+                    . '<Cell ss:StyleID="td"><Data ss:Type="String">' . $xml($x['jenis']) . '</Data></Cell>'
+                    . '<Cell ss:StyleID="tdC"><Data ss:Type="String">' . $xml($periodeKe) . '</Data></Cell>'
+                    . '<Cell ss:StyleID="num"><Data ss:Type="Number">' . (float)$x['jumlah'] . '</Data></Cell>'
+                    . '</Row>';
+            }
+        }
+        $rowsXml .= '<Row><Cell ss:MergeAcross="5" ss:StyleID="tot"><Data ss:Type="String">TOTAL PENDAPATAN (' . $xml($periodeLabel) . ')</Data></Cell><Cell ss:StyleID="totNum"><Data ss:Type="Number">' . (float)$r['total'] . '</Data></Cell></Row>';
+
+        return '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<?mso-application progid="Excel.Sheet"?>'
+            . '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"'
+            . ' xmlns:o="urn:schemas-microsoft-com:office:office"'
+            . ' xmlns:x="urn:schemas-microsoft-com:office:excel"'
+            . ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+            . '<Styles>'
+            . '<Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Calibri" ss:Size="11"/></Style>'
+            . '<Style ss:ID="title"><Font ss:FontName="Calibri" ss:Size="14" ss:Bold="1" ss:Color="#1E293B"/></Style>'
+            . '<Style ss:ID="sub"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#334155"/></Style>'
+            . '<Style ss:ID="meta"><Font ss:FontName="Calibri" ss:Size="10" ss:Color="#64748B"/></Style>'
+            . '<Style ss:ID="sec"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#0F172A"/></Style>'
+            . '<Style ss:ID="th"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#2F66B5" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>'
+            . '<Style ss:ID="thC"><Alignment ss:Horizontal="Center"/><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#2F66B5" ss:Pattern="Solid"/></Style>'
+            . '<Style ss:ID="thR"><Alignment ss:Horizontal="Right"/><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#2F66B5" ss:Pattern="Solid"/></Style>'
+            . '<Style ss:ID="td"><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>'
+            . '<Style ss:ID="tdC"><Alignment ss:Horizontal="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>'
+            . '<Style ss:ID="num"><NumberFormat ss:Format="&quot;Rp&quot;#,##0"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders></Style>'
+            . '<Style ss:ID="tot"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#334155"/></Borders></Style>'
+            . '<Style ss:ID="totNum"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/><NumberFormat ss:Format="&quot;Rp&quot;#,##0"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#334155"/></Borders></Style>'
+            . '</Styles>'
+            . '<Worksheet ss:Name="Laporan Pendapatan">'
+            . '<Table>'
+            . '<Column ss:Width="40"/><Column ss:Width="140"/><Column ss:Width="70"/><Column ss:Width="170"/><Column ss:Width="120"/><Column ss:Width="70"/><Column ss:Width="120"/>'
+            . $rowsXml
+            . '</Table>'
+            . '</Worksheet>'
+            . '</Workbook>';
     }
 }

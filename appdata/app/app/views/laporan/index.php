@@ -9,7 +9,7 @@ $labelPeriode = $dari === $sampai ? $fmtBulan($dari) : $fmtBulan($dari) . ' - ' 
     <span class="muted small">s.d.</span>
     <input type="month" name="sampai" value="<?= e($sampai) ?>" aria-label="Sampai bulan" style="width:auto">
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn" href="/laporan/unduh?dari=<?= e($dari) ?>&amp;sampai=<?= e($sampai) ?>">Unduh CSV</a>
+    <a class="btn" href="/laporan/unduh?dari=<?= e($dari) ?>&amp;sampai=<?= e($sampai) ?>">Unduh Excel</a>
   </form>
 </div>
 

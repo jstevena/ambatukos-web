@@ -18,11 +18,11 @@ class LaporanController extends Controller
     public function unduh(): void
     {
         [$dari, $sampai] = LaporanService::rangeValid($_GET['dari'] ?? null, $_GET['sampai'] ?? null, $_GET['periode'] ?? null);
-        $csv = (new LaporanService())->csv($dari, $sampai);
+        $xls = (new LaporanService())->excel($dari, $sampai);
         $suffix = $dari === $sampai ? $dari : $dari . '_sd_' . $sampai;
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="laporan-pendapatan-' . $suffix . '.csv"');
-        echo $csv;
+        header('Content-Type: application/vnd.ms-excel; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="laporan-pendapatan-' . $suffix . '.xls"');
+        echo $xls;
         exit;
     }
 }
