@@ -50,10 +50,6 @@ $aktif = static fn(string $key): bool => strtolower((string)env($key, env('SEED_
 $idRinto = null;
 $idDjemi = null;
 if ($aktif('SEED_PENYEWA')) {
-    $buat([
-        'nama' => 'Andi Pratama', 'username' => 'andi', 'password_hash' => password_hash(env('SEED_PENYEWA_PASSWORD', 'penyewa123'), PASSWORD_DEFAULT),
-        'no_hp' => '+6281200000003', 'nik' => '3273010101010001', 'peran' => 'penyewa',
-    ]);
     $idRinto = $buat([
         'nama' => 'Rinto', 'username' => 'rinto', 'password_hash' => password_hash('rinto123', PASSWORD_DEFAULT),
         'no_hp' => '+6281200000005', 'nik' => '3273010101010002', 'peran' => 'penyewa',
@@ -62,7 +58,7 @@ if ($aktif('SEED_PENYEWA')) {
         'nama' => 'Djemi', 'username' => 'djemi', 'password_hash' => password_hash('djemi123', PASSWORD_DEFAULT),
         'no_hp' => '+6281200000006', 'nik' => '3273010101010003', 'peran' => 'penyewa',
     ]);
-    echo "[seed] penyewa demo (andi, rinto, djemi) dibuat\n";
+    echo "[seed] penyewa demo (rinto, djemi) dibuat\n";
 }
 
 $kamarIds = [];

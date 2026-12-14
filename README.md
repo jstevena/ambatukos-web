@@ -14,11 +14,21 @@ Saat database masih kosong, akun awal dibuat otomatis:
 
 | Peran | Username | Password |
 |---|---|---|
-| Pemilik Kos | `ambaperrel` | `pemilik123` |
-| Admin | `rusdiwijaya` | `admin123` |
-| Penyewa (demo) | `andi` | `penyewa123` |
+| Pemilik Kos | `ambaperrel` | `AmbatukamNGAWI555` |
+| Admin | `rusdiwijaya` | `RusdiBOGOR555` |
+| Pengelola | `fuadit` | `FuadNGAWI555` |
+| Penyewa (demo, Okt) | `rinto` | `rinto123` |
+| Penyewa (demo, Nov) | `djemi` | `djemi123` |
 
-Plus 6 kamar contoh (`SEED_DEMO=false` untuk mematikan). Reset total: `docker compose down` lalu hapus `appdata/mariadb/data/`.
+Plus 6 kamar contoh serta data sewa/pembayaran demo Oktober (`rinto`) dan November (`djemi`). Gunakan `SEED_DEMO=false` (atau atur `SEED_PENYEWA` / `SEED_KAMAR` secara terpisah) di `.env` untuk mematikan data demo. Reset total: `docker compose down` lalu hapus `appdata/mariadb/data/`.
+
+Untuk database yang sudah berjalan, jalankan file migrasi di `appdata/mariadb/` (`migrasi-6.sql`, `migrasi-7.sql`).
+
+## Peran & Alur Utama
+- **Penyewa**: memesan kamar (DP 30% batas 24 jam, pelunasan 70% sebelum/saat tanggal masuk), membayar tagihan bulanan (terbit H-7), mengajukan janji bayar, keluhan, serta **berhenti menyewa** (diblokir bila ada tunggakan jatuh tempo; tagihan bulan berikutnya yang terbit H-7 otomatis dibatalkan saat keluar diselesaikan).
+- **Pengelola**: verifikasi pembayaran & pengembalian DP, pengecekan kondisi kamar/kunci saat penyewa keluar, serta mengubah status kamar (`Maintenance` ↔ `Tersedia`).
+- **Admin**: mengelola seluruh operasional kos (kamar, tarif, kenaikan sewa & aturan masa pemberitahuan, fasilitas umum, pengguna, keluhan, penunggak/denda) termasuk seluruh tugas pengelola (tanpa laporan pendapatan).
+- **Pemilik Kos**: memantau usaha kos, mengelola kamar/kenaikan sewa/fasilitas/pengguna, serta melihat & mengunduh **Laporan Pendapatan** (filter rentang bulan + ekspor Excel `.xls`).
 
 ## Struktur (pola `appdata/` seperti johanz-web)
 ```
