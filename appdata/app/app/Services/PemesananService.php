@@ -170,8 +170,8 @@ class PemesananService
             if (($p['status_keluar'] ?? null) === 'Diajukan') {
                 throw new AppException('Pengajuan berhenti menyewa sudah dikirim sebelumnya.');
             }
-            if ($this->tagihan->belumLunasByPemesanan($id) > 0) {
-                throw new AppException('Anda masih memiliki tagihan atau tunggakan yang belum lunas. Lunasi seluruh tagihan terlebih dahulu sebelum mengajukan berhenti menyewa.');
+            if ($this->tagihan->tertunggakByPemesanan($id) > 0) {
+                throw new AppException('Anda masih memiliki tunggakan tagihan yang sudah jatuh tempo. Lunasi terlebih dahulu sebelum mengajukan berhenti menyewa.');
             }
             $this->pemesanan->update($id, [
                 'tanggal_keluar_rencana' => $tglKeluar,
@@ -222,8 +222,8 @@ class PemesananService
             if (($p['status_keluar'] ?? null) === 'Diajukan' && (!$cekKamar || !$cekKunci)) {
                 throw new AppException('Pastikan kondisi kamar sudah dicek dan seluruh kunci/kartu akses sudah dikembalikan sebelum mengakhiri sewa.');
             }
-            if ($this->tagihan->belumLunasByPemesanan($id) > 0) {
-                throw new AppException('Masih ada tagihan yang belum lunas. Selesaikan terlebih dahulu.');
+            if ($this->tagihan->tertunggakByPemesanan($id) > 0) {
+                throw new AppException('Masih ada tunggakan tagihan yang sudah jatuh tempo. Selesaikan terlebih dahulu.');
             }
             $this->selesaikan($p);
         });
@@ -231,11 +231,18 @@ class PemesananService
 
     private function selesaikan(array $p): void
     {
+        $idP = (int)$p['id_pemesanan'];
         $upd = ['status' => 'Selesai'];
         if (($p['status_keluar'] ?? null) === 'Diajukan') {
             $upd['status_keluar'] = 'Selesai';
         }
-        $this->pemesanan->update((int)$p['id_pemesanan'], $upd);
+        $this->pemesanan->update($idP, $upd);
+        // Batalkan tagihan periode berikutnya yang terbit H-7 tapi belum jatuh tempo.
+        foreach ($this->tagihan->byPemesanan($idP) as $t) {
+            if ($t['status'] === 'Belum Dibayar' && substr((string)$t['jatuh_tempo'], 0, 10) > date('Y-m-d')) {
+                $this->tagihan->update((int)$t['id_tagihan'], ['status' => 'Dibatalkan']);
+            }
+        }
         $this->kamar->setStatus((int)$p['id_kamar'], 'Maintenance');
         $this->notif->kirim((int)$p['id_penyewa'], 'tagihan', 'Masa sewa Anda telah berakhir. Terima kasih telah menyewa di AmbatuKos.');
     }

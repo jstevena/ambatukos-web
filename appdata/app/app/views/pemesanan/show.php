@@ -81,10 +81,12 @@
       </form>
     </div>
   <?php else:
-    $adaTagihanBelumLunas = false;
+    $adaTunggakan = false;
+    $hariIni = date('Y-m-d');
     foreach ($tagihan as $t) {
-        if (in_array($t['status'], ['Belum Dibayar', 'Terlambat', 'Menunggu Verifikasi'], true)) {
-            $adaTagihanBelumLunas = true;
+        $jt = substr((string)($t['jatuh_tempo'] ?? ''), 0, 10);
+        if ($t['status'] === 'Terlambat' || (in_array($t['status'], ['Belum Dibayar', 'Menunggu Verifikasi'], true) && $jt !== '' && $jt <= $hariIni)) {
+            $adaTunggakan = true;
             break;
         }
     }
@@ -96,13 +98,13 @@
         <ul style="margin:6px 0 0 18px;padding:0">
           <li><strong>Pemberitahuan Sebelumnya (Notice Period):</strong> Disarankan mengajukan minimal 14&ndash;30 hari sebelum rencana keluar.</li>
           <li><strong>Sisa Uang Sewa:</strong> Uang sewa yang sudah dibayarkan untuk periode berjalan tidak dapat dikembalikan (<em>non-refundable</em>) jika berhenti di tengah jalan.</li>
-          <li><strong>Bebas Tunggakan:</strong> Seluruh tagihan sewa dan denda (jika ada) wajib lunas sebelum pengajuan keluar diselesaikan.</li>
+          <li><strong>Bebas Tunggakan:</strong> Seluruh tagihan yang sudah jatuh tempo dan denda (jika ada) wajib lunas. Tagihan bulan berikutnya yang belum jatuh tempo akan dibatalkan otomatis saat sewa berakhir.</li>
           <li><strong>Pengecekan Kamar &amp; Kunci:</strong> Pengelola akan mengecek kondisi kamar (cat tembok, kasur, AC, kamar mandi, dll.) dan kunci kamar, kunci gerbang, serta kartu akses wajib dikembalikan lengkap.</li>
         </ul>
       </div>
-      <?php if ($adaTagihanBelumLunas): ?>
+      <?php if ($adaTunggakan): ?>
         <div class="alert alert-error" style="margin-bottom:0">
-          Anda masih memiliki tagihan yang belum lunas atau sedang menunggu verifikasi. Silakan lunasi seluruh tagihan terlebih dahulu di halaman <a href="/pembayaran">Pembayaran</a> sebelum mengajukan berhenti menyewa.
+          Anda masih memiliki tunggakan tagihan yang sudah jatuh tempo. Silakan lunasi terlebih dahulu di halaman <a href="/pembayaran">Pembayaran</a> sebelum mengajukan berhenti menyewa.
         </div>
       <?php else: ?>
       <form method="post" action="/pemesanan/<?= (int)$p['id_pemesanan'] ?>/berhenti" data-confirm="Kirim pengajuan berhenti menyewa? Pastikan Anda telah membaca seluruh syarat dan ketentuan.">

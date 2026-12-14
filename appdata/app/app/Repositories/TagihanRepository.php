@@ -76,6 +76,17 @@ class TagihanRepository extends Repository
         );
     }
 
+    /** Tagihan yang sudah jatuh tempo / terlambat (tidak termasuk tagihan periode berikutnya yang terbit H-7). */
+    public function tertunggakByPemesanan(int $idPemesanan): int
+    {
+        return (int)Database::val(
+            "SELECT COUNT(*) FROM tagihan
+              WHERE id_pemesanan = ?
+                AND (status = 'Terlambat' OR (status IN ('Belum Dibayar','Menunggu Verifikasi') AND DATE(jatuh_tempo) <= CURDATE()))",
+            [$idPemesanan]
+        );
+    }
+
     /** Tagihan sewa paling lama menunggak pada satu pemesanan. */
     public function tertuaBelumLunasByPemesanan(int $idPemesanan): ?array
     {
