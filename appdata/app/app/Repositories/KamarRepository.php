@@ -62,7 +62,7 @@ class KamarRepository extends Repository
 
     public function countByStatus(): array
     {
-        $out = ['Tersedia' => 0, 'Dipesan' => 0, 'Terisi' => 0];
+        $out = ['Tersedia' => 0, 'Dipesan' => 0, 'Terisi' => 0, 'Maintenance' => 0];
         foreach (Database::all('SELECT status, COUNT(*) AS c FROM kamar GROUP BY status') as $r) {
             $out[$r['status']] = (int)$r['c'];
         }

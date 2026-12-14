@@ -23,10 +23,12 @@ class PenggunaService
         }
     }
 
-    /** Peran yang boleh dibuat: admin -> penyewa; pemilik -> penyewa & admin. */
+    /** Peran yang boleh dibuat: admin -> penyewa & pengelola; pemilik -> penyewa, pengelola & admin. */
     public function peranBolehDibuat(string $peranAktor): array
     {
-        return $peranAktor === 'pemilik' ? ['penyewa' => 'Penyewa', 'admin' => 'Admin'] : ['penyewa' => 'Penyewa'];
+        return $peranAktor === 'pemilik'
+            ? ['penyewa' => 'Penyewa', 'pengelola' => 'Pengelola', 'admin' => 'Admin']
+            : ['penyewa' => 'Penyewa', 'pengelola' => 'Pengelola'];
     }
 
     /** @return string nama akun yang dibuat */
@@ -95,7 +97,7 @@ class PenggunaService
         if (str_starts_with((string)$u['username'], 'terhapus_')) {
             throw new AppException('Data pribadi akun ini sudah dihapus.');
         }
-        $boleh = $u['peran'] === 'penyewa' || ($u['peran'] === 'admin' && $peranAktor === 'pemilik');
+        $boleh = in_array($u['peran'], ['penyewa', 'pengelola'], true) || ($u['peran'] === 'admin' && $peranAktor === 'pemilik');
         if (!$boleh) {
             throw new AppException('Anda tidak berwenang mengubah akun ini.');
         }
@@ -159,7 +161,7 @@ class PenggunaService
 
     public function daftar(?string $peran, string $q, int $page): array
     {
-        if (!in_array($peran, ['penyewa', 'mantan', 'admin', 'pemilik'], true)) {
+        if (!in_array($peran, ['penyewa', 'mantan', 'admin', 'pengelola', 'pemilik'], true)) {
             $peran = null;
         }
         [$rows, $total] = $this->repo->paginate($peran, trim($q), $page, self::PER_HALAMAN);

@@ -31,6 +31,14 @@ class HomeController extends Controller
             ]);
             return;
         }
+        if (Auth::role() === 'pengelola') {
+            $this->view('dashboard/pengelola', $data + [
+                'menunggu' => array_slice($bayar->menungguVerifikasi(), 0, 8),
+                'jumlahMenunggu' => $bayar->jumlahMenungguVerifikasi(),
+                'kamarMaintenance' => $kamar->daftar('Maintenance', 1)['rows'],
+            ]);
+            return;
+        }
         $this->view('dashboard/pemilik', $data + [
             'bulanIni' => $laporan->totalBulanIni(),
             'ditetapkan' => (new PengumumanSewaService())->jumlahDitetapkan(),

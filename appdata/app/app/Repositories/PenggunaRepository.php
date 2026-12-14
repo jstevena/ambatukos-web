@@ -82,7 +82,7 @@ class PenggunaRepository extends Repository
             "SELECT id_pengguna, nama, username, no_hp, nik, peran, status_akun, blacklist, created_at,
                     (peran = 'penyewa' AND " . self::MANTAN . ") AS mantan
                FROM pengguna $w
-              ORDER BY FIELD(peran, 'pemilik', 'admin', 'penyewa'), nama LIMIT " . (int)$per . ' OFFSET ' . (int)$offset,
+              ORDER BY FIELD(peran, 'pemilik', 'admin', 'pengelola', 'penyewa'), nama LIMIT " . (int)$per . ' OFFSET ' . (int)$offset,
             $p
         );
         return [$rows, $total];

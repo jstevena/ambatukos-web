@@ -1,12 +1,23 @@
-<?php $pemilik = Auth::role() === 'pemilik'; ?>
+<?php
+$role = Auth::role();
+$bisaKelola = in_array($role, ['admin', 'pemilik'], true);
+$bisaMaintenance = in_array($role, ['admin', 'pengelola'], true);
+$cur = $status ?? '';
+?>
 <div class="page-head">
-  <div><h1><?= $pemilik ? 'Kelola Kamar' : 'Data Kamar' ?></h1><p class="muted" style="margin:0"><?= (int)$d['total'] ?> kamar</p></div>
-  <?php if ($pemilik): ?><a class="btn" href="/admin/kamar/baru">+ Tambah Kamar</a><?php endif; ?>
+  <div><h1><?= $bisaKelola ? 'Kelola Kamar' : 'Data Kamar' ?></h1><p class="muted" style="margin:0"><?= (int)$d['total'] ?> kamar<?= $cur !== '' ? ' berstatus ' . e($cur) : '' ?></p></div>
+  <?php if ($bisaKelola): ?><a class="btn" href="/admin/kamar/baru">+ Tambah Kamar</a><?php endif; ?>
 </div>
-<?php if (!$pemilik): ?><div class="alert alert-info">Detail dan harga kamar hanya dapat diubah oleh pemilik kos.</div><?php endif; ?>
+
+<div class="filter">
+  <?php foreach (['' => 'Semua', 'Tersedia' => 'Tersedia', 'Dipesan' => 'Dipesan', 'Terisi' => 'Terisi', 'Maintenance' => 'Maintenance'] as $v => $label): ?>
+    <a class="<?= $cur === $v ? 'active' : '' ?>" href="/admin/kamar<?= $v !== '' ? '?status=' . urlencode($v) : '' ?>"><?= e($label) ?></a>
+  <?php endforeach; ?>
+</div>
+
 <div class="card">
   <?php if ($d['rows'] === []): ?>
-    <div class="empty">Belum ada data kamar.</div>
+    <div class="empty">Belum ada data kamar<?= $cur !== '' ? ' dengan status tersebut' : '' ?>.</div>
   <?php else: ?>
   <div class="table-wrap">
     <table class="table-cards">
@@ -25,13 +36,24 @@
           <td data-label="Status"><?= badge($k['status']) ?></td>
           <td data-label="Aksi">
             <div class="row-actions">
-              <?php if ($pemilik): ?><a class="btn btn-outline btn-sm" href="/admin/kamar/<?= (int)$k['id_kamar'] ?>/ubah">Ubah</a><?php endif; ?>
-              <?php if (isset($sewaAktif[(int)$k['id_kamar']])): ?>
-                <form method="post" action="/admin/pemesanan/<?= (int)$sewaAktif[(int)$k['id_kamar']] ?>/akhiri" data-confirm="Akhiri sewa kamar <?= e($k['nomor_kamar']) ?>? Kamar akan kembali Tersedia.">
+              <?php if ($bisaKelola): ?><a class="btn btn-outline btn-sm" href="/admin/kamar/<?= (int)$k['id_kamar'] ?>/ubah">Ubah</a><?php endif; ?>
+              <?php if ($bisaMaintenance && $k['status'] === 'Maintenance'): ?>
+                <form method="post" action="/admin/kamar/<?= (int)$k['id_kamar'] ?>/maintenance" data-confirm="Tandai maintenance kamar <?= e($k['nomor_kamar']) ?> selesai? Kamar akan kembali Tersedia.">
+                  <?= csrf_field() ?><input type="hidden" name="status" value="Tersedia">
+                  <button class="btn btn-sm" type="submit">Selesai Maintenance</button>
+                </form>
+              <?php elseif ($bisaMaintenance && $k['status'] === 'Tersedia'): ?>
+                <form method="post" action="/admin/kamar/<?= (int)$k['id_kamar'] ?>/maintenance" data-confirm="Tandai kamar <?= e($k['nomor_kamar']) ?> sedang Maintenance?">
+                  <?= csrf_field() ?><input type="hidden" name="status" value="Maintenance">
+                  <button class="btn btn-outline btn-sm" type="submit">Maintenance</button>
+                </form>
+              <?php endif; ?>
+              <?php if ($bisaKelola && isset($sewaAktif[(int)$k['id_kamar']])): ?>
+                <form method="post" action="/admin/pemesanan/<?= (int)$sewaAktif[(int)$k['id_kamar']] ?>/akhiri" data-confirm="Akhiri sewa kamar <?= e($k['nomor_kamar']) ?>? Status kamar akan menjadi Maintenance.">
                   <?= csrf_field() ?><button class="btn btn-outline btn-sm" type="submit">Akhiri Sewa</button>
                 </form>
               <?php endif; ?>
-              <?php if ($pemilik): ?>
+              <?php if ($bisaKelola): ?>
               <form method="post" action="/admin/kamar/<?= (int)$k['id_kamar'] ?>/hapus" data-confirm="Hapus kamar <?= e($k['nomor_kamar']) ?>? Tindakan ini tidak dapat dibatalkan.">
                 <?= csrf_field() ?><button class="btn btn-danger btn-sm" type="submit">Hapus</button>
               </form>

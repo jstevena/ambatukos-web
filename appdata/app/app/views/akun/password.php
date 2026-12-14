@@ -16,7 +16,7 @@
       <dl class="kv">
         <dt>Nama</dt><dd><?= e($user['nama']) ?></dd>
         <dt>Username</dt><dd><?= e($user['username']) ?></dd>
-        <dt>Peran</dt><dd><?= e(['penyewa' => 'Penyewa', 'admin' => 'Admin', 'pemilik' => 'Pemilik Kos'][$user['peran']] ?? $user['peran']) ?></dd>
+        <dt>Peran</dt><dd><?= e(['penyewa' => 'Penyewa', 'admin' => 'Admin', 'pengelola' => 'Pengelola', 'pemilik' => 'Pemilik Kos'][$user['peran']] ?? $user['peran']) ?></dd>
       </dl>
       <?php if (!$bisaUsername): ?><p class="muted small" style="margin-bottom:0">Username tidak dapat diubah sendiri. Hubungi admin bila perlu menggantinya.</p><?php endif; ?>
     </div>

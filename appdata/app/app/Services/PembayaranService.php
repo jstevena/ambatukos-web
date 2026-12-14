@@ -48,7 +48,7 @@ class PembayaranService
             $this->file->hapus($path);
             throw $e;
         }
-        $this->notif->kirimKeAdmin('verifikasi', sprintf('Bukti pembayaran %s kamar %s dari %s menunggu verifikasi.', $t['jenis'], $t['nomor_kamar'], $t['nama_penyewa']));
+        $this->notif->kirimKePeran(['admin', 'pengelola'], 'verifikasi', sprintf('Bukti pembayaran %s kamar %s dari %s menunggu verifikasi.', $t['jenis'], $t['nomor_kamar'], $t['nama_penyewa']));
     }
 
     private function pastikanBisaUnggah(array $t): void
@@ -202,10 +202,10 @@ class PembayaranService
         return $this->tagihan->jumlahPenyewaBelumBayar(date('Y-m-d H:i:s'));
     }
 
-    /** NFR-02: bukti hanya dapat dibuka penyewa pemilik tagihan, admin, dan pemilik kos. */
+    /** NFR-02: bukti hanya dapat dibuka penyewa pemilik tagihan, admin, pengelola, dan pemilik kos. */
     public function bolehLihatBukti(array $user, array $pembayaran): bool
     {
-        return in_array($user['peran'], ['admin', 'pemilik'], true)
+        return in_array($user['peran'], ['admin', 'pemilik', 'pengelola'], true)
             || (int)$pembayaran['id_penyewa'] === (int)$user['id_pengguna'];
     }
 }

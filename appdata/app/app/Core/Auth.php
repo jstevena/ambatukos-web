@@ -61,7 +61,7 @@ final class Auth
     {
         return match (self::role()) {
             'penyewa' => '/beranda',
-            'admin', 'pemilik' => '/dashboard',
+            'admin', 'pemilik', 'pengelola' => '/dashboard',
             default => '/kamar',
         };
     }

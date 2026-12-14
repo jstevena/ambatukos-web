@@ -40,7 +40,7 @@ class PengumumanSewaService
      * @return int|null null = hanya ditetapkan (menunggu diumumkan);
      *                  int  = sudah diumumkan, nilainya jumlah penyewa yang diberi notifikasi.
      */
-    public function tetapkan(int $idPemilik, int $idKamar, string $biaya, string $berlaku, bool $langsung = false): ?int
+    public function tetapkan(int $idPemilik, int $idKamar, string $biaya, string $berlaku, bool $langsung = false, ?int $idAktor = null, string $peranAktor = 'pemilik'): ?int
     {
         $kamar = $this->kamar->find($idKamar);
         if ($kamar === null) {
@@ -56,13 +56,13 @@ class PengumumanSewaService
         }
         $this->pastikanMinimal30Hari($berlaku);
 
-        return Database::transaction(function () use ($idPemilik, $idKamar, $biaya, $berlaku, $langsung, $kamar) {
+        return Database::transaction(function () use ($idPemilik, $idKamar, $biaya, $berlaku, $langsung, $kamar, $idAktor, $peranAktor) {
             $id = $this->repo->create([
                 'id_kamar' => $idKamar, 'id_pemilik' => $idPemilik, 'id_admin' => null,
                 'biaya_baru' => $biaya, 'tanggal_berlaku' => $berlaku, 'status' => 'Ditetapkan',
             ]);
             if ($langsung) {
-                return $this->terapkan($this->repo->find($id, true), $idPemilik, 'pemilik');
+                return $this->terapkan($this->repo->find($id, true), $idAktor ?? $idPemilik, $peranAktor);
             }
             $this->notif->kirimKeAdmin('kenaikan_sewa', sprintf(
                 'Pemilik menetapkan kenaikan sewa kamar %s menjadi %s mulai %s. Mohon diumumkan.',

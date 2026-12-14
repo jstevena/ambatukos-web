@@ -41,7 +41,7 @@ $dp = round((float)$k['biaya_sekarang'] * $dpPersen / 100);
       <div class="small">Bayar DP dalam 24 jam untuk menahan kamar. Lunasi setelah melihat kamar secara langsung.</div>
     </div>
     <div class="btn-row" style="margin-top:14px">
-      <?php if (in_array($role, ['admin', 'pemilik'], true)): ?>
+      <?php if (in_array($role, ['admin', 'pemilik', 'pengelola'], true)): ?>
         <span class="muted small">Pemesanan dilakukan oleh calon penyewa.</span>
       <?php elseif ($k['status'] === 'Tersedia'): ?>
         <a class="btn" href="/pesan/<?= (int)$k['id_kamar'] ?>">Pesan Kamar</a>

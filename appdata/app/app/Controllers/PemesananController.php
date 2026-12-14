@@ -63,7 +63,7 @@ class PemesananController extends Controller
     public function akhiri(string $id): void
     {
         $this->svc->akhiriSewa((int)$id);
-        flash('success', 'Sewa diakhiri. Kamar kembali Tersedia.');
+        flash('success', 'Sewa diakhiri. Status kamar menjadi Maintenance.');
         $this->redirect('/admin/kamar');
     }
 
@@ -71,7 +71,7 @@ class PemesananController extends Controller
     public function putus(string $id): void
     {
         $this->svc->putusSepihak((int)$id);
-        flash('success', 'Sewa diputus sepihak. Kamar dikosongkan dan penyewa masuk daftar hitam.');
+        flash('success', 'Sewa diputus sepihak. Status kamar menjadi Maintenance dan penyewa masuk daftar hitam.');
         $this->redirect('/admin/belum-bayar');
     }
 

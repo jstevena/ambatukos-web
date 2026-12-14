@@ -43,7 +43,7 @@ function badge(string $status, ?string $force = null): string
     static $map = [
         'Tersedia' => 'ok', 'Lunas' => 'ok', 'Disetujui' => 'ok', 'Aktif' => 'ok', 'Dikembalikan' => 'ok', 'Diumumkan' => 'ok',
         'Dipesan' => 'warn', 'Belum Dibayar' => 'warn', 'Menunggu DP' => 'warn', 'Menunggu Pelunasan' => 'warn',
-        'Menunggu Pengembalian' => 'warn', 'Baru' => 'warn',
+        'Menunggu Pengembalian' => 'warn', 'Baru' => 'warn', 'Maintenance' => 'warn',
         'Menunggu Verifikasi' => 'info', 'Diproses' => 'info', 'Ditetapkan' => 'info',
         'Terlambat' => 'danger', 'Ditolak' => 'danger', 'Hangus' => 'danger',
         'Terisi' => 'gray', 'Dibatalkan' => 'gray', 'Kedaluwarsa' => 'gray', 'Selesai' => 'gray', 'nonaktif' => 'gray',
@@ -91,9 +91,13 @@ function menu_for(?string $role): array
             ['Pembayaran', '/pembayaran'], ['Keluhan', '/keluhan'],
         ],
         'admin' => [
+            ['Dashboard', '/dashboard'], ['Kelola Kamar', '/admin/kamar'], ['Verifikasi Pembayaran', '/admin/verifikasi'],
+            ['Penyewa Belum Bayar', '/admin/belum-bayar'], ['Kenaikan Sewa', '/pemilik/kenaikan-sewa'],
+            ['Pengumuman Sewa', '/admin/pengumuman'], ['Fasilitas Umum', '/pemilik/fasilitas'],
+            ['Keluhan', '/keluhan'], ['Pengguna', '/pengguna'], ['Laporan Pendapatan', '/laporan'],
+        ],
+        'pengelola' => [
             ['Dashboard', '/dashboard'], ['Data Kamar', '/admin/kamar'], ['Verifikasi Pembayaran', '/admin/verifikasi'],
-            ['Penyewa Belum Bayar', '/admin/belum-bayar'], ['Pengumuman Sewa', '/admin/pengumuman'],
-            ['Keluhan', '/keluhan'], ['Pengguna', '/pengguna'],
         ],
         'pemilik' => [
             ['Dashboard', '/dashboard'], ['Kelola Kamar', '/admin/kamar'], ['Kenaikan Sewa', '/pemilik/kenaikan-sewa'], ['Fasilitas Umum', '/pemilik/fasilitas'], ['Keluhan', '/keluhan'], ['Pengguna', '/pengguna'], ['Laporan Pendapatan', '/laporan'],
@@ -125,8 +129,8 @@ function link_notifikasi(string $jenis, ?string $peran): string
 {
     return match ($jenis) {
         'tagihan', 'pengingat' => '/pembayaran',
-        'verifikasi' => $peran === 'admin' ? '/admin/verifikasi' : '/pembayaran',
-        'pengembalian_dp' => $peran === 'admin' ? '/admin/verifikasi' : '/pemesanan',
+        'verifikasi' => in_array($peran, ['admin', 'pengelola'], true) ? '/admin/verifikasi' : '/pembayaran',
+        'pengembalian_dp' => in_array($peran, ['admin', 'pengelola'], true) ? '/admin/verifikasi' : '/pemesanan',
         'kenaikan_sewa' => $peran === 'admin' ? '/admin/pengumuman' : '/beranda',
         'janji_bayar' => $peran === 'admin' ? '/admin/belum-bayar' : '/pembayaran',
         'keluhan' => '/keluhan',

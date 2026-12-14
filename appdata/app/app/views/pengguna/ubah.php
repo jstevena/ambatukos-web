@@ -5,7 +5,7 @@
   .pw-rules li.ok::before{content:"\2713\00a0";color:var(--ok)}
   .hint.ok{color:var(--ok)} .hint.bad{color:var(--danger)}
 </style>
-<?php $label = ['penyewa' => 'Penyewa', 'admin' => 'Admin', 'pemilik' => 'Pemilik Kos']; ?>
+<?php $label = ['penyewa' => 'Penyewa', 'admin' => 'Admin', 'pengelola' => 'Pengelola', 'pemilik' => 'Pemilik Kos']; ?>
 <p class="small"><a href="/pengguna">&larr; Pengguna</a></p>
 <div class="page-head"><h1>Ubah Akun <?= e($label[$u['peran']] ?? '') ?></h1></div>
 

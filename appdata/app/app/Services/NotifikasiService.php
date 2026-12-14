@@ -21,8 +21,15 @@ class NotifikasiService
 
     public function kirimKeAdmin(string $jenis, string $pesan): void
     {
-        foreach ($this->pengguna->idsByPeran('admin') as $id) {
-            $this->repo->create($id, $jenis, $pesan);
+        $this->kirimKePeran(['admin'], $jenis, $pesan);
+    }
+
+    public function kirimKePeran(array $peranList, string $jenis, string $pesan): void
+    {
+        foreach ($peranList as $peran) {
+            foreach ($this->pengguna->idsByPeran($peran) as $id) {
+                $this->repo->create($id, $jenis, $pesan);
+            }
         }
     }
 

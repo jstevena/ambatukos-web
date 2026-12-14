@@ -1,5 +1,5 @@
 <?php
-$warna = ['Tersedia' => 'var(--ok)', 'Dipesan' => 'var(--warn)', 'Terisi' => 'var(--gray-dot)'];
+$warna = ['Tersedia' => 'var(--ok)', 'Dipesan' => 'var(--warn)', 'Terisi' => 'var(--gray-dot)', 'Maintenance' => 'var(--danger)'];
 $tot = max(1, (int)$totalKamar);
 ?>
 <div class="stack" role="img" aria-label="Proporsi status kamar">

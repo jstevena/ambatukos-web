@@ -10,7 +10,7 @@ $rows = $d['rows'];
 <?php include BASE_PATH . '/app/views/kamar/_fasilitas_umum.php'; ?>
 
 <div class="filter">
-  <?php foreach (['' => 'Semua', 'Tersedia' => 'Tersedia', 'Dipesan' => 'Dipesan', 'Terisi' => 'Terisi'] as $v => $label): ?>
+  <?php foreach (['' => 'Semua', 'Tersedia' => 'Tersedia', 'Dipesan' => 'Dipesan', 'Terisi' => 'Terisi', 'Maintenance' => 'Maintenance'] as $v => $label): ?>
     <a class="<?= $cur === $v ? 'active' : '' ?>" href="/kamar<?= $v !== '' ? '?status=' . urlencode($v) : '' ?>"><?= e($label) ?></a>
   <?php endforeach; ?>
 </div>
@@ -37,7 +37,7 @@ $rows = $d['rows'];
           </div>
           <div class="btn-row">
             <a class="btn btn-outline btn-sm" href="/kamar/<?= (int)$k['id_kamar'] ?>">Detail</a>
-            <?php if (!in_array($role, ['admin', 'pemilik'], true)): ?>
+            <?php if (!in_array($role, ['admin', 'pemilik', 'pengelola'], true)): ?>
               <?php if ($k['status'] === 'Tersedia'): ?>
                 <a class="btn btn-sm" href="/pesan/<?= (int)$k['id_kamar'] ?>">Pesan</a>
               <?php else: ?>

@@ -10,7 +10,7 @@ if (str_starts_with($path, '/pesan/')) {
 }
 $notifCount = $user ? (new NotifikasiService())->belumDibaca((int)$user['id_pengguna']) : 0;
 $aktif = static fn(string $href): bool => $path === $href || str_starts_with($path, $href . '/');
-$peranLabel = ['penyewa' => 'Penyewa', 'admin' => 'Admin', 'pemilik' => 'Pemilik Kos'][$role] ?? '';
+$peranLabel = ['penyewa' => 'Penyewa', 'admin' => 'Admin', 'pengelola' => 'Pengelola', 'pemilik' => 'Pemilik Kos'][$role] ?? '';
 $inisial = $user ? mb_strtoupper(mb_substr($user['nama'], 0, 1)) : '';
 ?>
 <!doctype html>

@@ -43,8 +43,9 @@ class PengumumanSewaController extends Controller
     public function tetapkan(): void
     {
         $langsung = $this->input('aksi') === 'umumkan';
+        $idPemilik = Auth::role() === 'pemilik' ? Auth::id() : (new KamarService())->pemilikId();
         $n = $this->svc->tetapkan(
-            Auth::id(), (int)($_POST['id_kamar'] ?? 0), $this->input('biaya_baru'), $this->input('tanggal_berlaku'), $langsung
+            $idPemilik, (int)($_POST['id_kamar'] ?? 0), $this->input('biaya_baru'), $this->input('tanggal_berlaku'), $langsung, Auth::id(), (string)Auth::role()
         );
         flash('success', $n === null
             ? 'Kenaikan sewa ditetapkan. Admin telah diberi tahu untuk mengumumkannya.'

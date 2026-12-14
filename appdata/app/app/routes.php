@@ -6,6 +6,8 @@ $P = ['penyewa'];
 $A = ['admin'];
 $O = ['pemilik'];
 $AO = ['admin', 'pemilik'];
+$AP = ['admin', 'pengelola'];
+$AOP = ['admin', 'pemilik', 'pengelola'];
 $ALL = ['*'];
 
 // Publik
@@ -23,7 +25,7 @@ $r->get('/kamar', [KamarController::class, 'index']);
 $r->get('/kamar/{id}', [KamarController::class, 'show']);
 
 // Dashboard per peran
-$r->get('/dashboard', [HomeController::class, 'dashboard'], $AO);
+$r->get('/dashboard', [HomeController::class, 'dashboard'], $AOP);
 $r->get('/beranda', [HomeController::class, 'beranda'], $P);
 
 // Penyewa: pemesanan & pembayaran
@@ -39,28 +41,29 @@ $r->post('/pembayaran/upload/{id}', [PembayaranController::class, 'unggah'], $P)
 // Berkas bukti (akses dibatasi per peran)
 $r->get('/berkas/bukti/{id}', [PembayaranController::class, 'bukti'], $ALL);
 
-// Admin
-$r->get('/admin/kamar', [KamarController::class, 'kelola'], $AO); // admin: hanya lihat
-$r->get('/admin/kamar/baru', [KamarController::class, 'formBaru'], $O);
-$r->post('/admin/kamar', [KamarController::class, 'simpanBaru'], $O);
-$r->get('/admin/kamar/{id}/ubah', [KamarController::class, 'formUbah'], $O);
-$r->post('/admin/kamar/{id}', [KamarController::class, 'simpanUbah'], $O);
-$r->post('/admin/kamar/{id}/hapus', [KamarController::class, 'hapus'], $O);
-$r->post('/admin/kamar/foto/{id}/hapus', [KamarController::class, 'hapusFoto'], $O);
+// Admin, Pemilik & Pengelola
+$r->get('/admin/kamar', [KamarController::class, 'kelola'], $AOP);
+$r->get('/admin/kamar/baru', [KamarController::class, 'formBaru'], $AO);
+$r->post('/admin/kamar', [KamarController::class, 'simpanBaru'], $AO);
+$r->get('/admin/kamar/{id}/ubah', [KamarController::class, 'formUbah'], $AO);
+$r->post('/admin/kamar/{id}', [KamarController::class, 'simpanUbah'], $AO);
+$r->post('/admin/kamar/{id}/hapus', [KamarController::class, 'hapus'], $AO);
+$r->post('/admin/kamar/foto/{id}/hapus', [KamarController::class, 'hapusFoto'], $AO);
+$r->post('/admin/kamar/{id}/maintenance', [KamarController::class, 'maintenance'], $AP);
 $r->post('/admin/pemesanan/{id}/akhiri', [PemesananController::class, 'akhiri'], $AO);
-$r->get('/admin/verifikasi', [PembayaranController::class, 'verifikasi'], $A);
-$r->get('/admin/verifikasi/{id}', [PembayaranController::class, 'tinjau'], $A);
-$r->post('/admin/verifikasi/{id}/setujui', [PembayaranController::class, 'setujui'], $A);
-$r->post('/admin/verifikasi/{id}/tolak', [PembayaranController::class, 'tolak'], $A);
-$r->post('/admin/pengembalian/{id}', [PembayaranController::class, 'kembalikanDp'], $A);
+$r->get('/admin/verifikasi', [PembayaranController::class, 'verifikasi'], $AP);
+$r->get('/admin/verifikasi/{id}', [PembayaranController::class, 'tinjau'], $AP);
+$r->post('/admin/verifikasi/{id}/setujui', [PembayaranController::class, 'setujui'], $AP);
+$r->post('/admin/verifikasi/{id}/tolak', [PembayaranController::class, 'tolak'], $AP);
+$r->post('/admin/pengembalian/{id}', [PembayaranController::class, 'kembalikanDp'], $AP);
 $r->get('/admin/belum-bayar', [PembayaranController::class, 'belumBayar'], $A);
 $r->get('/admin/pengumuman', [PengumumanSewaController::class, 'admin'], $A);
 $r->post('/admin/pengumuman/{id}/umumkan', [PengumumanSewaController::class, 'umumkan'], $A);
 
-// Pemilik
-$r->get('/pemilik/kenaikan-sewa', [PengumumanSewaController::class, 'pemilik'], $O);
-$r->post('/pemilik/kenaikan-sewa', [PengumumanSewaController::class, 'tetapkan'], $O);
-$r->post('/pemilik/kenaikan-sewa/{id}/umumkan', [PengumumanSewaController::class, 'umumkanPemilik'], $O);
+// Pemilik & Admin
+$r->get('/pemilik/kenaikan-sewa', [PengumumanSewaController::class, 'pemilik'], $AO);
+$r->post('/pemilik/kenaikan-sewa', [PengumumanSewaController::class, 'tetapkan'], $AO);
+$r->post('/pemilik/kenaikan-sewa/{id}/umumkan', [PengumumanSewaController::class, 'umumkanPemilik'], $AO);
 
 // Manajemen pengguna (admin & pemilik)
 $r->get('/pengguna', [PenggunaController::class, 'index'], $AO);
@@ -72,8 +75,8 @@ $r->get('/pengguna/{id}/ubah', [PenggunaController::class, 'formUbah'], $AO);
 $r->post('/pengguna/{id}/ubah', [PenggunaController::class, 'ubah'], $AO);
 
 // Laporan
-$r->get('/laporan', [LaporanController::class, 'index'], $O);
-$r->get('/laporan/unduh', [LaporanController::class, 'unduh'], $O);
+$r->get('/laporan', [LaporanController::class, 'index'], $AO);
+$r->get('/laporan/unduh', [LaporanController::class, 'unduh'], $AO);
 
 // Keluhan
 $r->get('/keluhan', [KeluhanController::class, 'index'], ['penyewa', 'admin', 'pemilik']);
@@ -96,9 +99,9 @@ $r->get('/notifikasi', [NotifikasiController::class, 'index'], $ALL);
 $r->post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'], $ALL);
 $r->post('/notifikasi/baca/{id}', [NotifikasiController::class, 'baca'], $ALL);
 
-// Fasilitas umum (pemilik) & pengaturan denda (admin)
-$r->get('/pemilik/fasilitas', [PengaturanController::class, 'fasilitas'], $O);
-$r->post('/pemilik/fasilitas', [PengaturanController::class, 'simpanFasilitas'], $O);
+// Fasilitas umum (pemilik & admin) & pengaturan denda (admin)
+$r->get('/pemilik/fasilitas', [PengaturanController::class, 'fasilitas'], $AO);
+$r->post('/pemilik/fasilitas', [PengaturanController::class, 'simpanFasilitas'], $AO);
 $r->get('/admin/denda', [PengaturanController::class, 'denda'], $A);
 $r->post('/admin/denda', [PengaturanController::class, 'simpanDenda'], $A);
 

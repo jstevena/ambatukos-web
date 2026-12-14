@@ -2,8 +2,8 @@
 $cur = $peran ?? '';
 $me = Auth::id();
 $myRole = Auth::role();
-$label = ['penyewa' => 'Penyewa', 'admin' => 'Admin', 'pemilik' => 'Pemilik Kos'];
-$warna = ['penyewa' => 'gray', 'admin' => 'info', 'pemilik' => 'ok'];
+$label = ['penyewa' => 'Penyewa', 'admin' => 'Admin', 'pengelola' => 'Pengelola', 'pemilik' => 'Pemilik Kos'];
+$warna = ['penyewa' => 'gray', 'admin' => 'info', 'pengelola' => 'warn', 'pemilik' => 'ok'];
 ?>
 <div class="page-head">
   <div><h1>Pengguna</h1><p class="muted" style="margin:0"><?= (int)$d['total'] ?> pengguna</p></div>
@@ -18,7 +18,7 @@ $warna = ['penyewa' => 'gray', 'admin' => 'info', 'pemilik' => 'ok'];
 </div>
 
 <div class="filter">
-  <?php foreach (['' => 'Semua', 'pemilik' => 'Pemilik Kos', 'admin' => 'Admin', 'penyewa' => 'Penyewa', 'mantan' => 'Mantan Penyewa'] as $v => $l): ?>
+  <?php foreach (['' => 'Semua', 'pemilik' => 'Pemilik Kos', 'admin' => 'Admin', 'pengelola' => 'Pengelola', 'penyewa' => 'Penyewa', 'mantan' => 'Mantan Penyewa'] as $v => $l): ?>
     <a class="<?= $cur === $v ? 'active' : '' ?>" href="/pengguna?<?= e(http_build_query(array_filter(['peran' => $v, 'q' => $q]))) ?>"><?= e($l) ?></a>
   <?php endforeach; ?>
 </div>
@@ -54,7 +54,7 @@ $warna = ['penyewa' => 'gray', 'admin' => 'info', 'pemilik' => 'ok'];
               <span class="muted small">Data pribadi sudah dihapus</span>
             <?php else: ?>
               <div class="row-actions">
-                <?php if ($u['peran'] === 'penyewa' || ($u['peran'] === 'admin' && $myRole === 'pemilik')): ?>
+                <?php if (in_array($u['peran'], ['penyewa', 'pengelola'], true) || ($u['peran'] === 'admin' && $myRole === 'pemilik')): ?>
                   <a class="btn btn-outline btn-sm" href="/pengguna/<?= (int)$u['id_pengguna'] ?>/ubah">Ubah</a>
                 <?php endif; ?>
                 <?php if ($u['peran'] === 'penyewa'): ?>

@@ -20,7 +20,7 @@ class KamarService
 
     public function daftar(?string $status, int $page): array
     {
-        if (!in_array($status, ['Tersedia', 'Dipesan', 'Terisi'], true)) {
+        if (!in_array($status, ['Tersedia', 'Dipesan', 'Terisi', 'Maintenance'], true)) {
             $status = null;
         }
         [$rows, $total] = $this->repo->paginate($status, $page, self::PER_HALAMAN);
@@ -134,6 +134,24 @@ class KamarService
             }
             throw $e;
         }
+    }
+
+    public function ubahStatusMaintenance(int $id, string $statusBaru): string
+    {
+        if (!in_array($statusBaru, ['Maintenance', 'Tersedia'], true)) {
+            throw new AppException('Status maintenance tidak valid.');
+        }
+        return Database::transaction(function () use ($id, $statusBaru) {
+            $k = $this->repo->findForUpdate($id);
+            if ($k === null) {
+                throw new AppException('Kamar tidak ditemukan.');
+            }
+            if (in_array($k['status'], ['Dipesan', 'Terisi'], true) || $this->pemesanan->berjalanByKamar($id) !== null) {
+                throw new AppException('Kamar yang sedang dipesan atau ditempati tidak dapat diubah status maintenance-nya.');
+            }
+            $this->repo->setStatus($id, $statusBaru);
+            return (string)$k['nomor_kamar'];
+        });
     }
 
     public function hapusFoto(int $idFoto): int

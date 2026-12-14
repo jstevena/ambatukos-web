@@ -30,14 +30,18 @@ $now = date('Y-m-d H:i:s');
 $buat = static fn(array $d) => $repo->create($d + ['status_akun' => 'aktif', 'created_at' => $now]);
 
 $idPemilik = $buat([
-    'nama' => 'Mas Amba', 'username' => 'ambaperrel', 'password_hash' => password_hash(env('SEED_PEMILIK_PASSWORD', 'pemilik123'), PASSWORD_DEFAULT),
+    'nama' => 'Mas Amba', 'username' => 'ambaperrel', 'password_hash' => password_hash(env('SEED_PEMILIK_PASSWORD', 'AmbatukamNGAWI555'), PASSWORD_DEFAULT),
     'no_hp' => '+6281200000001', 'peran' => 'pemilik',
 ]);
 $buat([
-    'nama' => 'Mas Rusdi', 'username' => 'rusdiwijaya', 'password_hash' => password_hash(env('SEED_ADMIN_PASSWORD', 'admin123'), PASSWORD_DEFAULT),
+    'nama' => 'Mas Rusdi', 'username' => 'rusdiwijaya', 'password_hash' => password_hash(env('SEED_ADMIN_PASSWORD', 'RusdiBOGOR555'), PASSWORD_DEFAULT),
     'no_hp' => '+6281200000002', 'peran' => 'admin',
 ]);
-echo "[seed] akun pemilik & admin dibuat\n";
+$buat([
+    'nama' => 'Mas Fuad', 'username' => 'fuadit', 'password_hash' => password_hash(env('SEED_PENGELOLA_PASSWORD', 'FuadNGAWI555'), PASSWORD_DEFAULT),
+    'no_hp' => '+6281200000004', 'peran' => 'pengelola',
+]);
+echo "[seed] akun pemilik, admin & pengelola dibuat\n";
 
 // SEED_PENYEWA & SEED_KAMAR mengatur data contoh secara terpisah.
 // Jika belum diisi, nilainya mengikuti SEED_DEMO (kompatibel dengan .env lama).

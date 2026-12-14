@@ -16,7 +16,7 @@ CREATE TABLE pengguna (
   email_token   VARCHAR(64) NULL,
   no_hp         VARCHAR(20)  NULL,
   nik           VARCHAR(16)  NULL,
-  peran         ENUM('penyewa','admin','pemilik') NOT NULL DEFAULT 'penyewa',
+  peran         ENUM('penyewa','admin','pengelola','pemilik') NOT NULL DEFAULT 'penyewa',
   status_akun   ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
   blacklist     TINYINT(1) NOT NULL DEFAULT 0,
   catatan_blacklist VARCHAR(255) NULL,
@@ -37,7 +37,7 @@ CREATE TABLE kamar (
   biaya_per_bulan DECIMAL(12,2) NOT NULL,
   biaya_per_tahun DECIMAL(12,2) NULL,
   jenis_sewa      ENUM('tetap','sementara') NOT NULL DEFAULT 'tetap',
-  status          ENUM('Tersedia','Dipesan','Terisi') NOT NULL DEFAULT 'Tersedia',
+  status          ENUM('Tersedia','Dipesan','Terisi','Maintenance') NOT NULL DEFAULT 'Tersedia',
   UNIQUE KEY uq_kamar_nomor (nomor_kamar),
   KEY idx_kamar_status (status),
   CONSTRAINT fk_kamar_pemilik FOREIGN KEY (id_pemilik) REFERENCES pengguna (id_pengguna) ON DELETE RESTRICT

@@ -163,7 +163,7 @@ class PemesananService
     private function selesaikan(array $p): void
     {
         $this->pemesanan->update((int)$p['id_pemesanan'], ['status' => 'Selesai']);
-        $this->kamar->setStatus((int)$p['id_kamar'], 'Tersedia');
+        $this->kamar->setStatus((int)$p['id_kamar'], 'Maintenance');
         $this->notif->kirim((int)$p['id_penyewa'], 'tagihan', 'Masa sewa Anda telah berakhir. Terima kasih telah menyewa di AmbatuKos.');
     }
 
@@ -183,7 +183,7 @@ class PemesananService
             }
             $alasan = "Putus sewa sepihak: menunggak $hari hari";
             $this->pemesanan->update($id, ['status' => 'Selesai', 'alasan_batal' => $alasan]);
-            $this->kamar->setStatus((int)$p['id_kamar'], 'Tersedia');
+            $this->kamar->setStatus((int)$p['id_kamar'], 'Maintenance');
             $this->pengguna->update((int)$p['id_penyewa'], ['blacklist' => 1, 'catatan_blacklist' => $alasan]);
             $this->notif->kirim((int)$p['id_penyewa'], 'tagihan', 'Sewa Anda diputus sepihak karena tunggakan melewati batas toleransi. Akun Anda masuk daftar hitam; tunggakan tetap harus dilunasi.');
         });

@@ -33,9 +33,10 @@ class KamarController extends Controller
 
     public function kelola(): void
     {
+        $status = $this->input('status') ?: null;
         $page = $this->page();
         $this->view('kamar/kelola', [
-            'title' => 'Kelola Kamar', 'd' => $this->svc->daftar(null, $page), 'page' => $page,
+            'title' => 'Kelola Kamar', 'd' => $this->svc->daftar($status, $page), 'status' => $status, 'page' => $page,
             'sewaAktif' => $this->svc->penyewaAktifPerKamar(),
         ]);
     }
@@ -47,7 +48,8 @@ class KamarController extends Controller
 
     public function simpanBaru(): void
     {
-        $this->svc->simpan(null, Auth::id(), $_POST, FileStorageHandler::normalisasi($_FILES['foto'] ?? null));
+        $idPemilik = Auth::role() === 'pemilik' ? Auth::id() : $this->svc->pemilikId();
+        $this->svc->simpan(null, $idPemilik, $_POST, FileStorageHandler::normalisasi($_FILES['foto'] ?? null));
         flash('success', 'Kamar berhasil ditambahkan.');
         $this->redirect('/admin/kamar');
     }
@@ -80,6 +82,16 @@ class KamarController extends Controller
         $idKamar = $this->svc->hapusFoto((int)$id);
         flash('success', 'Foto dihapus.');
         $this->redirect('/admin/kamar/' . $idKamar . '/ubah');
+    }
+
+    public function maintenance(string $id): void
+    {
+        $status = $this->input('status');
+        $nomor = $this->svc->ubahStatusMaintenance((int)$id, $status);
+        flash('success', $status === 'Tersedia'
+            ? 'Maintenance kamar ' . $nomor . ' selesai. Kamar kembali Tersedia.'
+            : 'Kamar ' . $nomor . ' ditandai dalam status Maintenance.');
+        $this->redirect('/admin/kamar');
     }
 
     private function notFound(): never
